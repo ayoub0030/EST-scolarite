@@ -1,4 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
+import multer from "multer";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
@@ -9,6 +10,19 @@ declare module 'http' {
     rawBody: unknown
   }
 }
+
+// Configure multer for file uploads (BEFORE JSON parser)
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
+});
+
+// Apply multer BEFORE JSON parser for file upload routes
+app.post("/api/students/import", upload.any(), (req, res, next) => {
+  next();
+});
+
+// Then apply JSON parser for other routes
 app.use(express.json({
   verify: (req, _res, buf) => {
     req.rawBody = buf;

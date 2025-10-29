@@ -1,6 +1,5 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import multer from "multer";
 import * as XLSX from "xlsx";
 import Docxtemplater from "docxtemplater";
 import PizZip from "pizzip";
@@ -18,22 +17,23 @@ import {
 import fs from "fs";
 import path from "path";
 
-// Configure multer for file uploads
-const upload = multer({ 
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
-});
-
 export async function registerRoutes(app: Express): Promise<Server> {
   
   // ===== STUDENT MANAGEMENT =====
   
   // Import students from Excel
-  app.post("/api/students/import", upload.any(), async (req, res) => {
+  app.post("/api/students/import", async (req, res) => {
     try {
+      // DEBUG: Log request details
+      console.log("DEBUG: Content-Type:", req.headers["content-type"]);
+      console.log("DEBUG: req.files:", (req as any).files);
+      console.log("DEBUG: req.file:", (req as any).file);
+      console.log("DEBUG: req.body:", req.body);
+      
       const files = (req as any).files as Express.Multer.File[] | undefined;
       const file = files && files.length > 0 ? files[0] : undefined;
       if (!file) {
+        console.log("DEBUG: No file found. files array:", files);
         return res.status(400).json({ error: "No file uploaded" });
       }
 

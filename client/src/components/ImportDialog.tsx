@@ -44,16 +44,25 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     formData.append("file", file);
 
     try {
-      const res = await fetch("/api/students/import", {
-        method: "POST",
-        body: formData,
-        credentials: "include",
+      const result = await new Promise<{ success: number; errors: number }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/students/import");
+        xhr.withCredentials = true;
+        xhr.onload = () => {
+          try {
+            const json = JSON.parse(xhr.responseText);
+            if (xhr.status >= 200 && xhr.status < 300) {
+              resolve(json);
+            } else {
+              reject(new Error(xhr.responseText || `${xhr.status}`));
+            }
+          } catch (e) {
+            reject(e as any);
+          }
+        };
+        xhr.onerror = () => reject(new Error("Network error"));
+        xhr.send(formData);
       });
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || res.statusText);
-      }
-      const result = (await res.json()) as { success: number; errors: number };
       
       setUploadResult(result);
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
