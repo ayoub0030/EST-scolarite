@@ -22,7 +22,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===== STUDENT MANAGEMENT =====
   
   // Import students from Excel (supports multipart or JSON base64)
-  app.post("/api/students/import", express.json({ limit: '10mb' }), async (req, res) => {
+  app.post("/api/students/import-json", express.json({ limit: '10mb' }), async (req, res) => {
     try {
       // If multipart was parsed by multer, use it; otherwise accept JSON base64 { filename, data }
       const files = (req as any).files as Express.Multer.File[] | undefined;
@@ -30,15 +30,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (files && files.length > 0) {
         buffer = files[0].buffer;
-      } else if (req.headers["content-type"]?.includes("application/json") && req.body && (req.body as any).data) {
-        const base64 = (req.body as any).data as string;
-        try {
-          buffer = Buffer.from(base64, "base64");
-        } catch {
-          return res.status(400).json({ error: "Invalid base64 data" });
+      } else if (req.headers["content-type"]?.includes("application/json")) {
+        // Ensure body is available; if empty, try parsing rawBody
+        let jsonBody: any = req.body;
+        if (!jsonBody || Object.keys(jsonBody).length === 0) {
+          try {
+            const raw = (req as any).rawBody;
+            if (raw && (typeof raw === 'string' || Buffer.isBuffer(raw))) {
+              const text = Buffer.isBuffer(raw) ? raw.toString("utf8") : raw;
+              jsonBody = JSON.parse(text || "{}");
+            }
+          } catch {
+            // ignore, will fall through to error below
+          }
+        }
+
+        if (jsonBody && jsonBody.data) {
+          const base64 = jsonBody.data as string;
+          try {
+            buffer = Buffer.from(base64, "base64");
+          } catch {
+            return res.status(400).json({ error: "Invalid base64 data" });
+          }
         }
       } else {
         return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      if (!buffer || buffer.length === 0) {
+        return res.status(400).json({ error: "No file data provided" });
       }
 
       const workbook = XLSX.read(buffer, { type: "buffer" });
@@ -55,6 +75,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         return { ...row, ...normalized };
       });
+
+  // Import students from Excel via explicit JSON endpoint
+  app.post("/api/students/import-json", express.json({ limit: '20mb' }), async (req, res) => {
+    try {
+      if (!req.body || !(req.body as any).data) {
+        return res.status(400).json({ error: "Missing JSON 'data' field" });
+      }
+      const base64 = (req.body as any).data as string;
+      let buffer: Buffer;
+      try {
+        buffer = Buffer.from(base64, "base64");
+      } catch {
+        return res.status(400).json({ error: "Invalid base64 data" });
+      }
+
+      const workbook = XLSX.read(buffer, { type: "buffer" });
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const raw = XLSX.utils.sheet_to_json(worksheet);
+
+      // Reuse same mapping logic as main route
+      const data = (raw as any[]).map((row) => {
+        const normalized: Record<string, any> = {};
+        for (const k of Object.keys(row)) {
+          const norm = String(k).replace(/\s+/g, " ").trim();
+          normalized[norm] = (row as any)[k];
+        }
+        return { ...row, ...normalized };
+      });
+
+      let success = 0;
+      let errors = 0;
+      for (const row of data as any[]) {
+        try {
+          let nomFrFromFull: string | undefined = undefined;
+          let prenomFrFromFull: string | undefined = undefined;
+          const fullName: string | undefined = row["Nom Complet"] || row["Nom  Complet"] || row["Nom complet"] || row["NOM COMPLET"];
+          if (typeof fullName === "string" && fullName.trim().length > 0) {
+            const parts = fullName.trim().split(/\s+/);
+            if (parts.length === 1) {
+              nomFrFromFull = parts[0]?.trim();
+              prenomFrFromFull = "";
+            } else {
+              nomFrFromFull = parts[0]?.trim();
+              prenomFrFromFull = parts.slice(1).join(" ").trim();
+            }
+          }
+
+          const coerceStr = (v: any): string => (v === undefined || v === null ? "" : String(v).trim());
+          const cneStr = coerceStr(row.CNE ?? row.cne);
+          const cinStr = coerceStr(row.CIN ?? row.cin);
+          const parcoursStr = coerceStr(row.Parcours ?? row["Filière"] ?? row.parcours);
+          const anneeStr = coerceStr(row["Année"] ?? row.annee);
+          const anneeInscStr = coerceStr(row["Année d'Inscription"] ?? row.anneeInscription ?? row["Année"]);
+
+          const studentData: InsertEtudiant = {
+            cne: cneStr,
+            nomFr: row["Nom (FR)"] || row.nomFr || nomFrFromFull || "",
+            prenomFr: row["Prénom (FR)"] || row.prenomFr || prenomFrFromFull || "",
+            nomAr: row["Nom (AR)"] || row.nomAr || undefined,
+            prenomAr: row["Prénom (AR)"] || row.prenomAr || undefined,
+            cin: cinStr || undefined,
+            genre: row.Genre || row.genre || undefined,
+            dateNaissance: row["Date de Naissance"] || row.dateNaissance || undefined,
+            lieuNaissance: row["Lieu de Naissance"] || row.lieuNaissance || undefined,
+            anneeInscription: anneeInscStr,
+            parcours: parcoursStr,
+            annee: anneeStr,
+            iteration: row.Itération || row.iteration || undefined,
+            serieBac: row["Série Bac"] || row.serieBac || undefined,
+            moyenneBac: row["Moyenne Bac"] || row.moyenneBac || undefined,
+            moyenneNationale: row["Moyenne Nationale"] || row.moyenneNationale || undefined,
+            moyenneRegionale: row["Moyenne Régionale"] || row.moyenneRegionale || undefined,
+            telephone: row.Téléphone || row.telephone || undefined,
+            email: row.Email || row.email || undefined,
+            adresse: row.Adresse || row.adresse || undefined,
+            nomPere: row["Nom du Père"] || row.nomPere || undefined,
+            nomMere: row["Nom de la Mère"] || row.nomMere || undefined,
+            telephoneParent: row["Téléphone Parent"] || row.telephoneParent || undefined,
+            isRetired: typeof row["Statut"] === "string" && /retir/i.test(row["Statut"]) ? true : undefined,
+          };
+
+          const parsed = insertEtudiantSchema.safeParse(studentData);
+          if (!parsed.success) {
+            errors++;
+            continue;
+          }
+
+          await storage.createStudent(parsed.data);
+          success++;
+        } catch {
+          errors++;
+        }
+      }
+
+      return res.json({ success, errors });
+    } catch (err) {
+      return res.status(500).json({ error: (err as Error).message || "Failed to import" });
+    }
+  });
 
       let successCount = 0;
       let errorCount = 0;
