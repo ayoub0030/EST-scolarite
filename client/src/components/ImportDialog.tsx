@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Upload, X, FileSpreadsheet, CheckCircle, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 
 interface ImportDialogProps {
   open: boolean;
@@ -44,11 +44,15 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     formData.append("file", file);
 
     try {
-      const res = await apiRequest(
-        "POST",
-        "/api/students/import",
-        formData
-      );
+      const res = await fetch("/api/students/import", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || res.statusText);
+      }
       const result = (await res.json()) as { success: number; errors: number };
       
       setUploadResult(result);

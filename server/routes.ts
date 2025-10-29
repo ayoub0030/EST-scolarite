@@ -65,29 +65,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (typeof fullName === "string" && fullName.trim().length > 0) {
             const parts = fullName.trim().split(/\s+/);
             if (parts.length === 1) {
-              nomFrFromFull = parts[0];
+              nomFrFromFull = parts[0]?.trim();
               prenomFrFromFull = "";
             } else {
               // assume first token is last name, remainder is first name(s)
-              nomFrFromFull = parts[0];
-              prenomFrFromFull = parts.slice(1).join(" ");
+              nomFrFromFull = parts[0]?.trim();
+              prenomFrFromFull = parts.slice(1).join(" ").trim();
             }
           }
 
+          // Coercions from Excel (numbers/dates) to strings
+          const coerceStr = (v: any): string => (v === undefined || v === null ? "" : String(v).trim());
+          const cneStr = coerceStr(row.CNE ?? row.cne);
+          const cinStr = coerceStr(row.CIN ?? row.cin);
+          const parcoursStr = coerceStr(row.Parcours ?? row["Filière"] ?? row.parcours);
+          const anneeStr = coerceStr(row["Année"] ?? row.annee);
+          const anneeInscStr = coerceStr(row["Année d'Inscription"] ?? row.anneeInscription ?? row["Année"]);
+
           const studentData: InsertEtudiant = {
-            cne: row.CNE || row.cne || "",
+            cne: cneStr,
             nomFr: row["Nom (FR)"] || row.nomFr || nomFrFromFull || "",
             prenomFr: row["Prénom (FR)"] || row.prenomFr || prenomFrFromFull || "",
             nomAr: row["Nom (AR)"] || row.nomAr || undefined,
             prenomAr: row["Prénom (AR)"] || row.prenomAr || undefined,
-            cin: row.CIN || row.cin || undefined,
+            cin: cinStr || undefined,
             genre: row.Genre || row.genre || undefined,
             dateNaissance: row["Date de Naissance"] || row.dateNaissance || undefined,
             lieuNaissance: row["Lieu de Naissance"] || row.lieuNaissance || undefined,
             // Default inscription year to "Année" if specific column not provided
-            anneeInscription: row["Année d'Inscription"] || row.anneeInscription || row["Année"] || "",
-            parcours: row.Parcours || row["Filière"] || row.parcours || "",
-            annee: row["Année"] || row.annee || "",
+            anneeInscription: anneeInscStr,
+            parcours: parcoursStr,
+            annee: anneeStr,
             iteration: row.Itération || row.iteration || undefined,
             serieBac: row["Série Bac"] || row.serieBac || undefined,
             moyenneBac: row["Moyenne Bac"] || row.moyenneBac || undefined,
