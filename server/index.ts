@@ -18,7 +18,10 @@ const upload = multer({
 });
 
 // Apply multer BEFORE JSON parser for file upload routes
-app.post("/api/students/import", upload.any(), (req, res, next) => {
+app.use((req, res, next) => {
+  if (req.path === "/api/students/import" && req.method === "POST") {
+    return upload.any()(req, res, next);
+  }
   next();
 });
 
