@@ -29,13 +29,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===== STUDENT MANAGEMENT =====
   
   // Import students from Excel
-  app.post("/api/students/import", upload.single("file"), async (req, res) => {
+  app.post("/api/students/import", upload.any(), async (req, res) => {
     try {
-      if (!req.file) {
+      const files = (req as any).files as Express.Multer.File[] | undefined;
+      const file = files && files.length > 0 ? files[0] : undefined;
+      if (!file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
+      const workbook = XLSX.read(file.buffer, { type: "buffer" });
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
       const raw = XLSX.utils.sheet_to_json(worksheet);
