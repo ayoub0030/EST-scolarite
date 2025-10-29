@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import * as XLSX from "xlsx";
 import Docxtemplater from "docxtemplater";
@@ -21,23 +21,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // ===== STUDENT MANAGEMENT =====
   
-  // Import students from Excel
-  app.post("/api/students/import", async (req, res) => {
+  // Import students from Excel (supports multipart or JSON base64)
+  app.post("/api/students/import", express.json({ limit: '10mb' }), async (req, res) => {
     try {
-      // DEBUG: Log request details
-      console.log("DEBUG: Content-Type:", req.headers["content-type"]);
-      console.log("DEBUG: req.files:", (req as any).files);
-      console.log("DEBUG: req.file:", (req as any).file);
-      console.log("DEBUG: req.body:", req.body);
-      
+      // If multipart was parsed by multer, use it; otherwise accept JSON base64 { filename, data }
       const files = (req as any).files as Express.Multer.File[] | undefined;
-      const file = files && files.length > 0 ? files[0] : undefined;
-      if (!file) {
-        console.log("DEBUG: No file found. files array:", files);
+      let buffer: Buffer | undefined;
+
+      if (files && files.length > 0) {
+        buffer = files[0].buffer;
+      } else if (req.headers["content-type"]?.includes("application/json") && req.body && (req.body as any).data) {
+        const base64 = (req.body as any).data as string;
+        try {
+          buffer = Buffer.from(base64, "base64");
+        } catch {
+          return res.status(400).json({ error: "Invalid base64 data" });
+        }
+      } else {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      const workbook = XLSX.read(file.buffer, { type: "buffer" });
+      const workbook = XLSX.read(buffer, { type: "buffer" });
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
       const raw = XLSX.utils.sheet_to_json(worksheet);

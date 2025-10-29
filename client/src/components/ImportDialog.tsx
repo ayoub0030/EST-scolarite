@@ -40,29 +40,35 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     if (!file) return;
 
     setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-
     try {
-      const result = await new Promise<{ success: number; errors: number }>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", "/api/students/import");
-        xhr.withCredentials = true;
-        xhr.onload = () => {
-          try {
-            const json = JSON.parse(xhr.responseText);
-            if (xhr.status >= 200 && xhr.status < 300) {
-              resolve(json);
-            } else {
-              reject(new Error(xhr.responseText || `${xhr.status}`));
-            }
-          } catch (e) {
-            reject(e as any);
-          }
+      // Read file as base64 and send JSON payload
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = reader.result as string;
+          // result is data:*/*;base64,xxxx -> extract after comma
+          const commaIdx = result.indexOf(",");
+          resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
         };
-        xhr.onerror = () => reject(new Error("Network error"));
-        xhr.send(formData);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
       });
+
+      const res = await fetch("/api/students/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type || (file.name.endsWith(".xlsx") ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "application/vnd.ms-excel"),
+          data: base64,
+        }),
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || res.statusText);
+      }
+      const result = (await res.json()) as { success: number; errors: number };
       
       setUploadResult(result);
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
