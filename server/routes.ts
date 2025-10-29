@@ -22,7 +22,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===== STUDENT MANAGEMENT =====
   
   // Import students from Excel (supports multipart or JSON base64)
-  app.post("/api/students/import-json", express.json({ limit: '10mb' }), async (req, res) => {
+  app.post("/api/students/importjson", express.json({ limit: '10mb' }), async (req, res) => {
     try {
       // If multipart was parsed by multer, use it; otherwise accept JSON base64 { filename, data }
       const files = (req as any).files as Express.Multer.File[] | undefined;
@@ -77,7 +77,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
   // Import students from Excel via explicit JSON endpoint
-  app.post("/api/students/import-json", express.json({ limit: '20mb' }), async (req, res) => {
+  app.post("/api/students/importjson", express.json({ limit: '20mb' }), async (req, res) => {
     try {
       if (!req.body || !(req.body as any).data) {
         return res.status(400).json({ error: "Missing JSON 'data' field" });

@@ -54,7 +54,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
         reader.readAsDataURL(file);
       });
 
-      const res = await fetch("/api/students/import-json", {
+      const res = await fetch("/api/students/importjson", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
