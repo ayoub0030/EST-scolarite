@@ -38,7 +38,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
-      const data = XLSX.utils.sheet_to_json(worksheet);
+      const raw = XLSX.utils.sheet_to_json(worksheet);
+
+      // Normalize keys: trim, collapse multiple spaces, keep original too
+      const data = (raw as any[]).map((row) => {
+        const normalized: Record<string, any> = {};
+        for (const k of Object.keys(row)) {
+          const norm = String(k).replace(/\s+/g, " ").trim();
+          normalized[norm] = (row as any)[k];
+        }
+        return { ...row, ...normalized };
+      });
 
       let successCount = 0;
       let errorCount = 0;
@@ -46,17 +56,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const row of data as any[]) {
         try {
           // Map Excel columns to database schema
+          // Support "Nom Complet" by splitting into last + first names
+          let nomFrFromFull = undefined as string | undefined;
+          let prenomFrFromFull = undefined as string | undefined;
+          const fullName: string | undefined = row["Nom Complet"] || row["Nom  Complet"] || row["Nom complet"] || row["NOM COMPLET"];
+          if (typeof fullName === "string" && fullName.trim().length > 0) {
+            const parts = fullName.trim().split(/\s+/);
+            if (parts.length === 1) {
+              nomFrFromFull = parts[0];
+              prenomFrFromFull = "";
+            } else {
+              // assume first token is last name, remainder is first name(s)
+              nomFrFromFull = parts[0];
+              prenomFrFromFull = parts.slice(1).join(" ");
+            }
+          }
+
           const studentData: InsertEtudiant = {
             cne: row.CNE || row.cne || "",
-            nomFr: row["Nom (FR)"] || row.nomFr || "",
-            prenomFr: row["Prénom (FR)"] || row.prenomFr || "",
+            nomFr: row["Nom (FR)"] || row.nomFr || nomFrFromFull || "",
+            prenomFr: row["Prénom (FR)"] || row.prenomFr || prenomFrFromFull || "",
             nomAr: row["Nom (AR)"] || row.nomAr || undefined,
             prenomAr: row["Prénom (AR)"] || row.prenomAr || undefined,
             cin: row.CIN || row.cin || undefined,
             genre: row.Genre || row.genre || undefined,
             dateNaissance: row["Date de Naissance"] || row.dateNaissance || undefined,
             lieuNaissance: row["Lieu de Naissance"] || row.lieuNaissance || undefined,
-            anneeInscription: row["Année d'Inscription"] || row.anneeInscription || "",
+            // Default inscription year to "Année" if specific column not provided
+            anneeInscription: row["Année d'Inscription"] || row.anneeInscription || row["Année"] || "",
             parcours: row.Parcours || row["Filière"] || row.parcours || "",
             annee: row["Année"] || row.annee || "",
             iteration: row.Itération || row.iteration || undefined,
@@ -70,6 +97,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             nomPere: row["Nom du Père"] || row.nomPere || undefined,
             nomMere: row["Nom de la Mère"] || row.nomMere || undefined,
             telephoneParent: row["Téléphone Parent"] || row.telephoneParent || undefined,
+            // Optional mapping: if Statut provided and indicates retrait, set flag
+            isRetired: typeof row["Statut"] === "string" && /retir/i.test(row["Statut"]) ? true : undefined,
           };
 
           // Skip rows with empty CNE
