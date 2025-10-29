@@ -44,11 +44,12 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
     formData.append("file", file);
 
     try {
-      const result = await apiRequest<{ success: number; errors: number }>(
+      const res = await apiRequest(
         "POST",
         "/api/students/import",
         formData
       );
+      const result = (await res.json()) as { success: number; errors: number };
       
       setUploadResult(result);
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
@@ -65,10 +66,11 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
           setUploadResult(null);
         }, 2000);
       }
-    } catch (error) {
+    } catch (error: any) {
+      const message = typeof error?.message === "string" ? error.message : "Impossible d'importer le fichier Excel";
       toast({
         title: "Erreur d'importation",
-        description: "Impossible d'importer le fichier Excel",
+        description: message,
         variant: "destructive",
       });
     } finally {
