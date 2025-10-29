@@ -1,0 +1,77 @@
+Full-Stack School Management Application (Gestion de Scolarité)
+1. Core Objective:
+You are to create a full-stack web application for a school (EST) to manage its students. This application will replace a manual Excel-based system. The primary goals are to import student data from an Excel file, display and filter this data, manage student status (active/retired), and generate official documents like attestations.
+2. Recommended Technical Stack:
+Frontend: React.js (using Vite for setup) with a modern UI library like Material-UI (MUI) for components (tables, buttons, forms).
+Backend: Node.js with the Express.js framework.
+Database: MySQL or PostgreSQL (please use an ORM like Sequelize or Prisma to manage the database schema and queries).
+Key Libraries:
+xlsx (or SheetJS) for reading and writing Excel files on the backend.
+multer for handling file uploads.
+docxtemplater and pizzip for filling Word document templates.
+3. Database Schema:
+Please define the following database models/tables:
+Etudiant (Student) Table:
+id (Primary Key)
+cne (string, unique)
+nomFr, prenomFr, nomAr, prenomAr (strings)
+cin (string)
+genre (string)
+dateNaissance, lieuNaissance (date, string)
+anneeInscription (string, e.g., "2024/2025")
+parcours (string, the "filière")
+annee (string, e.g., "1ère année")
+iteration (string/number)
+All other informational fields from the Excel file (e.g., serieBac, telephone, email, moyenneNationale, etc.).
+is_retired (boolean, default: false) - This is crucial for separating active students from retired ones.
+retrait_date (date, nullable)
+retrait_motif (string, nullable)
+AttestationHistorique (Attestation History) Table:
+id (Primary Key)
+etudiantId (Foreign Key to Etudiant)
+typeAttestation (string, e.g., "inscription" or "scolarité")
+dateGeneration (datetime)
+generatedBy (string, name of the user)
+downloadCount (integer, default: 1)
+4. Backend API Functionality (REST API):
+Student Management:
+POST /api/students/import: Upload an Excel file. The backend will parse it and populate the Etudiant table.
+GET /api/students: Fetch a list of students. Must only return students where is_retired is false. Should support query parameters for filtering (e.g., ?parcours=TMI&annee=1ère année).
+GET /api/students/:id: Fetch the full details of a single student.
+PUT /api/students/:id: Update a student's information.
+POST /api/students/:id/retire: Mark a student as retired. This should set is_retired to true and fill in retrait_date and retrait_motif.
+GET /api/retraits: Fetch the list of all retired students (where is_retired is true).
+Attestation Management:
+POST /api/students/:id/generate-attestation: Generate an attestation for a single student. Request body should specify the type (inscription or scolarité). The server will use a .docx template, fill it with student data, and return the generated file for download. It must also create a record in the AttestationHistorique table.
+POST /api/attestations/generate-batch: Generate attestations for multiple students. The request body will contain an array of student IDs and the attestation type. The server should return a single merged PDF or a ZIP file containing all documents.
+Excel Export:
+POST /api/export/excel: Generate a custom Excel file. The request body will contain filters and an array of column names to include in the export.
+5. Frontend UI Functionality (React Components/Pages):
+Main Students Page (/students):
+Displays a table of active students only.
+Includes filter controls at the top (dropdown for parcours, annee; search input for CNE, nom, CIN).
+Each row in the table must have "Actions" buttons:
+Details (👁️): Navigates to the student's detail page.
+Edit (✏️): Opens a modal or form to edit the student's data.
+Retire (🚫): Triggers the "retire" API call after a confirmation dialog.
+Student Detail Page (/students/:id):
+Displays all information for a single student.
+Contains a dedicated section for "Attestations".
+This section shows a history table of attestations already generated for this student.
+Includes buttons to "Generate Attestation d'Inscription" and "Generate Attestation de Scolarité".
+Retraits Page (/retraits):
+Displays a simple table of all students who have been retired (is_retired = true).
+Columns should include CNE, Name, Filière, and retrait_date.
+Includes an "Export to Excel" button.
+Attestations Batch Generation Page (/attestations):
+Allows the user to filter students (e.g., by filière).
+Displays a list of filtered students with checkboxes next to each.
+Includes a "Select All" checkbox.
+User selects the attestation type (inscription or scolarité).
+A "Generate Attestations" button triggers the batch generation API call.
+Custom Export Page (/export):
+Provides filters to select a group of students.
+Displays a list of all available data columns (CNE, NomFr, DateNaissance, etc.) with checkboxes.
+A "Generate Excel" button triggers the custom export API call.
+Initial Step:
+Please start by setting up the full-stack project structure in Replit with Vite (React), Node.js (Express), and connecting it to a MySQL database. Then, create the database schema as defined above. After that, begin by implementing the Excel import feature first, as it's the entry point for all data.
