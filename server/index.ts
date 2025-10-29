@@ -20,17 +20,25 @@ const upload = multer({
 // Apply multer BEFORE JSON parser for file upload routes
 app.use((req, res, next) => {
   if (req.path === "/api/students/import" && req.method === "POST") {
-    return upload.any()(req, res, next);
+    const ct = req.headers["content-type"] || "";
+    if (typeof ct === "string" && ct.includes("multipart/form-data")) {
+      return upload.any()(req, res, next);
+    }
   }
   next();
 });
 
-// Then apply JSON parser for other routes
-app.use(express.json({
-  verify: (req, _res, buf) => {
-    req.rawBody = buf;
+// Then apply JSON parser for other routes (skip import route to allow route-specific parser)
+app.use((req, res, next) => {
+  if (req.path === "/api/students/import" && req.method === "POST") {
+    return next();
   }
-}));
+  return express.json({
+    verify: (req: any, _res, buf) => {
+      req.rawBody = buf;
+    }
+  })(req, res, next);
+});
 app.use(express.urlencoded({ extended: false }));
 
 app.use((req, res, next) => {
