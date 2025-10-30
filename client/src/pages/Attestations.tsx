@@ -14,6 +14,7 @@ export default function Attestations() {
   const [annee, setAnnee] = useState<string>("");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [attestationType, setAttestationType] = useState<"inscription" | "scolarité">("inscription");
+  const [fileFormat, setFileFormat] = useState<"pdf" | "docx">("pdf");
   const [generating, setGenerating] = useState(false);
   const { toast } = useToast();
 
@@ -66,6 +67,7 @@ export default function Attestations() {
         body: JSON.stringify({
           studentIds: Array.from(selectedIds),
           type: attestationType,
+          format: fileFormat,
         }),
       });
 
@@ -75,7 +77,7 @@ export default function Attestations() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `attestations_${attestationType}_${new Date().toISOString().split('T')[0]}.zip`;
+      a.download = `attestations_${attestationType}_${fileFormat}_${new Date().toISOString().split('T')[0]}.zip`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -83,7 +85,7 @@ export default function Attestations() {
 
       toast({
         title: "Attestations générées",
-        description: `${selectedIds.size} attestations ont été générées et téléchargées`,
+        description: `${selectedIds.size} attestations ont été générées en ${fileFormat.toUpperCase()} et téléchargées`,
       });
 
       setSelectedIds(new Set());
@@ -145,36 +147,74 @@ export default function Attestations() {
           </div>
         </Card>
 
-        {/* Attestation Type Selector */}
+        {/* Attestation Type & Format Selector */}
         <Card className="p-4 mb-6">
-          <label className="block text-sm font-medium text-foreground mb-3">
-            Type d'Attestation
-          </label>
-          <div className="flex gap-4">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="attestationType"
-                value="inscription"
-                checked={attestationType === "inscription"}
-                onChange={(e) => setAttestationType(e.target.value as any)}
-                className="w-4 h-4 text-primary"
-                data-testid="radio-inscription"
-              />
-              <span className="text-sm text-foreground">Attestation d'Inscription</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="attestationType"
-                value="scolarité"
-                checked={attestationType === "scolarité"}
-                onChange={(e) => setAttestationType(e.target.value as any)}
-                className="w-4 h-4 text-primary"
-                data-testid="radio-scolarite"
-              />
-              <span className="text-sm text-foreground">Attestation de Scolarité</span>
-            </label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Attestation Type */}
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-3">
+                Type d'Attestation
+              </label>
+              <div className="flex gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="attestationType"
+                    value="inscription"
+                    checked={attestationType === "inscription"}
+                    onChange={(e) => setAttestationType(e.target.value as any)}
+                    className="w-4 h-4 text-primary"
+                    data-testid="radio-inscription"
+                  />
+                  <span className="text-sm text-foreground">Attestation d'Inscription</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="attestationType"
+                    value="scolarité"
+                    checked={attestationType === "scolarité"}
+                    onChange={(e) => setAttestationType(e.target.value as any)}
+                    className="w-4 h-4 text-primary"
+                    data-testid="radio-scolarite"
+                  />
+                  <span className="text-sm text-foreground">Attestation de Scolarité</span>
+                </label>
+              </div>
+            </div>
+
+            {/* File Format */}
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-3">
+                Format de Fichier
+              </label>
+              <div className="flex gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="fileFormat"
+                    value="pdf"
+                    checked={fileFormat === "pdf"}
+                    onChange={(e) => setFileFormat(e.target.value as any)}
+                    className="w-4 h-4 text-primary"
+                    data-testid="radio-pdf"
+                  />
+                  <span className="text-sm text-foreground">PDF</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="fileFormat"
+                    value="docx"
+                    checked={fileFormat === "docx"}
+                    onChange={(e) => setFileFormat(e.target.value as any)}
+                    className="w-4 h-4 text-primary"
+                    data-testid="radio-docx"
+                  />
+                  <span className="text-sm text-foreground">Word</span>
+                </label>
+              </div>
+            </div>
           </div>
         </Card>
 

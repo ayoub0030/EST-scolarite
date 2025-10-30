@@ -287,12 +287,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Generate batch attestations
   app.post("/api/attestations/generate-batch", async (req, res) => {
     try {
-      const { studentIds, type } = batchAttestationSchema.parse(req.body);
+      const { studentIds, type, format = "pdf" } = req.body as { 
+        studentIds: number[]; 
+        type: "inscription" | "scolarité";
+        format?: "pdf" | "docx";
+      };
       
       const archive = archiver("zip", { zlib: { level: 9 } });
       
       res.setHeader("Content-Type", "application/zip");
-      res.setHeader("Content-Disposition", `attachment; filename=attestations_${type}.zip`);
+      res.setHeader("Content-Disposition", `attachment; filename=attestations_${type}_${format}.zip`);
       
       archive.pipe(res);
 
@@ -300,11 +304,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const studentId of studentIds) {
         const student = await storage.getStudentById(studentId);
         if (student) {
-          const content = generateAttestationContent(student, type);
-          // Return as txt for now (in production, generate proper DOCX)
-          archive.append(Buffer.from(content), { 
-            name: `attestation_${type}_${student.cne}.txt` 
-          });
+          let buffer: Buffer;
+          let filename: string;
+          
+          if (format === "pdf") {
+            // Generate PDF
+            buffer = await generateAttestationPDF(student, type);
+            filename = generateAttestationPDFFilename(student, type);
+          } else if (format === "docx") {
+            // Generate DOCX
+            buffer = await generateAttestationDOCX(student, type);
+            filename = generateAttestationDOCXFilename(student, type);
+          } else {
+            // Fallback to Excel
+            buffer = generateAttestationExcel(student, type);
+            filename = generateAttestationFilename(student, type);
+          }
+          
+          archive.append(buffer, { name: filename });
           
           // Save attestation record
           await storage.createAttestation({
