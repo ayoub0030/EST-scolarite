@@ -37,48 +37,87 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
   };
 
   const handleUpload = async () => {
-    if (!file) return;
+    console.log("🔵 handleUpload called");
+    if (!file) {
+      console.warn("🔴 No file selected");
+      return;
+    }
 
+    console.log(`📁 File selected: ${file.name}, size: ${file.size} bytes`);
     setUploading(true);
+    
     try {
-      // Read file as base64 and send JSON payload
+      // Read file as base64
+      console.log("📖 Reading file as base64...");
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
           const result = reader.result as string;
-          // result is data:*/*;base64,xxxx -> extract after comma
+          // Extract base64 part after "data:*/*;base64,"
           const commaIdx = result.indexOf(",");
-          resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+          const base64String = commaIdx >= 0 ? result.slice(commaIdx + 1) : result;
+          console.log(`✓ Base64 encoded, length: ${base64String.length}`);
+          resolve(base64String);
         };
-        reader.onerror = () => reject(reader.error);
+        reader.onerror = () => {
+          console.error("🔴 FileReader error:", reader.error);
+          reject(reader.error);
+        };
         reader.readAsDataURL(file);
       });
 
-      const res = await fetch("/api/students/importjson", {
+      console.log(`📤 Sending to /api/students/exl...`);
+      console.log(`   File: ${file.name}, Base64 length: ${base64.length}`);
+
+      // Send to backend
+      const response = await fetch("/api/students/exl", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          filename: file.name,
-          contentType: file.type || (file.name.endsWith(".xlsx") ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "application/vnd.ms-excel"),
           data: base64,
         }),
       });
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || res.statusText);
+
+      console.log(`📥 Response received: ${response.status} ${response.statusText}`);
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.error || response.statusText || "Unknown error";
+        console.error(`🔴 API Error: ${errorMessage}`);
+        throw new Error(errorMessage);
       }
-      const result = (await res.json()) as { success: number; errors: number };
-      
+
+      const result = (await response.json()) as { 
+        success: number; 
+        errors: number;
+        details?: Array<{ row: number; reason: string }>;
+      };
+
+      console.log(`✓ Import result: ${result.success} success, ${result.errors} errors`);
+      console.log("Full result:", result);
+
       setUploadResult(result);
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
-      
+
+      // Show results
+      let description = `${result.success} étudiants importés avec succès`;
+      if (result.errors > 0) {
+        description += `, ${result.errors} erreurs`;
+        if (result.details && result.details.length > 0) {
+          const firstError = result.details[0];
+          description += ` (ex: ligne ${firstError.row}: ${firstError.reason})`;
+        }
+      }
+
       toast({
-        title: "Importation réussie",
-        description: `${result.success} étudiants importés avec succès${result.errors > 0 ? `, ${result.errors} erreurs` : ""}`,
+        title: "Importation terminée",
+        description,
+        variant: result.errors === 0 ? "default" : "destructive",
       });
 
-      if (result.errors === 0) {
+      // Auto-close on success
+      if (result.errors === 0 && result.success > 0) {
         setTimeout(() => {
           onOpenChange(false);
           setFile(null);
@@ -86,7 +125,8 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
         }, 2000);
       }
     } catch (error: any) {
-      const message = typeof error?.message === "string" ? error.message : "Impossible d'importer le fichier Excel";
+      console.error("🔴 Upload error:", error);
+      const message = error?.message || "Impossible d'importer le fichier Excel";
       toast({
         title: "Erreur d'importation",
         description: message,

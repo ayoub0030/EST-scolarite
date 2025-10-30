@@ -74,7 +74,7 @@ Top navigation bar with active page indicators:
 ## API Endpoints
 
 ### Student Management
-- `POST /api/students/import` - Upload and import Excel file
+- `POST /api/students/exl` - Upload and import Excel file
 - `GET /api/students` - List students with optional filters (?parcours, ?annee, ?search)
 - `GET /api/students/:id` - Get student details
 - `GET /api/students/:id/attestations` - Get attestation history

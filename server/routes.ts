@@ -16,12 +16,17 @@ import {
 } from "@shared/schema";
 import fs from "fs";
 import path from "path";
+import { registerImportRoutes } from "./import";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // Register the new Excel import endpoint
+  registerImportRoutes(app);
   
   // ===== STUDENT MANAGEMENT =====
   
   // Helper function to extract student data from Excel row
+  // Expected columns: CNE, Nom Complet, CIN, Parcours, Année, Statut
   function extractStudentFromRow(row: any): InsertEtudiant | null {
     try {
       // Helper to coerce values to strings
@@ -31,83 +36,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       // Extract CNE (required)
-      const cne = toString(row.CNE || row.cne || row["CNE"] || row["Numéro CNE"]);
-      if (!cne) return null; // Skip rows without CNE
-
-      // Extract names - handle "Nom Complet" by splitting
-      let nomFr = toString(row["Nom (FR)"] || row.nomFr || row["Nom FR"]);
-      let prenomFr = toString(row["Prénom (FR)"] || row.prenomFr || row["Prénom FR"]);
-
-      const fullName = toString(row["Nom Complet"] || row["Nom complet"] || row["NOM COMPLET"]);
-      if (fullName && !nomFr) {
-        const parts = fullName.split(/\s+/);
-        nomFr = parts[0] || "";
-        prenomFr = parts.slice(1).join(" ");
+      const cne = toString(row.CNE || row.cne);
+      if (!cne) {
+        console.warn("Row skipped: missing CNE");
+        return null;
       }
 
-      if (!nomFr) return null; // Skip rows without name
+      // Extract "Nom Complet" and split into nomFr and prenomFr
+      const fullName = toString(row["Nom Complet"] || row["Nom complet"] || row["NOM COMPLET"]);
+      if (!fullName) {
+        console.warn(`Row skipped (CNE: ${cne}): missing Nom Complet`);
+        return null;
+      }
 
-      // Extract academic info
-      const parcours = toString(row.Parcours || row.parcours || row["Filière"] || row.filiere);
-      const annee = toString(row.Année || row.annee || row["Année d'étude"] || row["Niveau"]);
-      const anneeInscription = toString(
-        row["Année d'Inscription"] || 
-        row.anneeInscription || 
-        row["Année Inscription"] ||
-        new Date().getFullYear().toString()
-      );
+      // Split full name: first word is last name, rest is first name
+      const nameParts = fullName.split(/\s+/).filter(p => p.length > 0);
+      if (nameParts.length === 0) {
+        console.warn(`Row skipped (CNE: ${cne}): Nom Complet is empty after split`);
+        return null;
+      }
 
-      // Extract optional fields
+      const nomFr = nameParts[0];
+      const prenomFr = nameParts.length > 1 ? nameParts.slice(1).join(" ") : " "; // Ensure prenomFr is not empty
+
+      // Extract CIN (optional)
       const cin = toString(row.CIN || row.cin);
-      const nomAr = toString(row["Nom (AR)"] || row.nomAr || row["Nom AR"]);
-      const prenomAr = toString(row["Prénom (AR)"] || row.prenomAr || row["Prénom AR"]);
-      const genre = toString(row.Genre || row.genre || row.Sexe);
-      const dateNaissance = toString(row["Date de Naissance"] || row.dateNaissance || row["Date Naissance"]);
-      const lieuNaissance = toString(row["Lieu de Naissance"] || row.lieuNaissance || row["Lieu Naissance"]);
-      const iteration = toString(row.Itération || row.iteration || row.Iteration);
-      const serieBac = toString(row["Série Bac"] || row.serieBac || row["Serie Bac"]);
-      const moyenneBac = toString(row["Moyenne Bac"] || row.moyenneBac || row["Moyenne Bac"]);
-      const moyenneNationale = toString(row["Moyenne Nationale"] || row.moyenneNationale);
-      const moyenneRegionale = toString(row["Moyenne Régionale"] || row.moyenneRegionale);
-      const telephone = toString(row.Téléphone || row.telephone || row.Tel);
-      const email = toString(row.Email || row.email);
-      const adresse = toString(row.Adresse || row.adresse);
-      const nomPere = toString(row["Nom du Père"] || row.nomPere || row["Père"]);
-      const nomMere = toString(row["Nom de la Mère"] || row.nomMere || row["Mère"]);
-      const telephoneParent = toString(row["Téléphone Parent"] || row.telephoneParent);
 
-      // Check for retirement status
+      // Extract Parcours (required)
+      const parcours = toString(row.Parcours || row.parcours || row["Filière"] || row.filiere);
+      if (!parcours) {
+        console.warn(`Row skipped (CNE: ${cne}): missing Parcours`);
+        return null;
+      }
+
+      // Extract Année (required)
+      const annee = toString(row.Année || row.annee || row["Année d'étude"] || row["Niveau"]);
+      if (!annee) {
+        console.warn(`Row skipped (CNE: ${cne}): missing Année`);
+        return null;
+      }
+
+      // Use current year for inscription year if not provided
+      const anneeInscription = new Date().getFullYear().toString();
+
+      // Extract Statut and check for retirement
       const statut = toString(row.Statut || row.statut);
       const isRetired = /retir/i.test(statut);
 
-      // Build student object
+      // Build student object with only the provided columns
       const studentData: InsertEtudiant = {
         cne,
         nomFr,
         prenomFr,
-        nomAr: nomAr || undefined,
-        prenomAr: prenomAr || undefined,
         cin: cin || undefined,
-        genre: genre || undefined,
-        dateNaissance: dateNaissance || undefined,
-        lieuNaissance: lieuNaissance || undefined,
         anneeInscription,
         parcours,
         annee,
-        iteration: iteration || undefined,
-        serieBac: serieBac || undefined,
-        moyenneBac: moyenneBac || undefined,
-        moyenneNationale: moyenneNationale || undefined,
-        moyenneRegionale: moyenneRegionale || undefined,
-        telephone: telephone || undefined,
-        email: email || undefined,
-        adresse: adresse || undefined,
-        nomPere: nomPere || undefined,
-        nomMere: nomMere || undefined,
-        telephoneParent: telephoneParent || undefined,
         isRetired: isRetired || undefined,
+        // Optional fields (not in Excel but required by schema)
+        nomAr: undefined,
+        prenomAr: undefined,
+        genre: undefined,
+        dateNaissance: undefined,
+        lieuNaissance: undefined,
+        iteration: undefined,
+        serieBac: undefined,
+        moyenneBac: undefined,
+        moyenneNationale: undefined,
+        moyenneRegionale: undefined,
+        telephone: undefined,
+        email: undefined,
+        adresse: undefined,
+        nomPere: undefined,
+        nomMere: undefined,
+        telephoneParent: undefined,
       };
 
+      console.log(`Row extracted (CNE: ${cne}): nomFr="${nomFr}", prenomFr="${prenomFr}", parcours="${parcours}", annee="${annee}"`);
       return studentData;
     } catch (error) {
       console.error("Error extracting student data:", error);
@@ -115,128 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
-  // Import students from Excel file
-  app.post("/api/students/importjson", express.json({ limit: '50mb' }), async (req, res) => {
-    try {
-      console.log("Import request received");
-      console.log("Request body keys:", Object.keys(req.body || {}));
-
-      // Validate request body
-      if (!req.body) {
-        console.error("Empty request body");
-        return res.status(400).json({ error: "Request body is empty" });
-      }
-
-      const { data: base64Data } = req.body as any;
-      if (!base64Data) {
-        console.error("Missing base64 data field");
-        return res.status(400).json({ error: "Missing 'data' field in request body" });
-      }
-
-      // Decode base64 to buffer
-      let buffer: Buffer;
-      try {
-        buffer = Buffer.from(base64Data, "base64");
-        console.log(`Decoded buffer size: ${buffer.length} bytes`);
-      } catch (error) {
-        console.error("Base64 decode error:", error);
-        return res.status(400).json({ error: "Invalid base64 encoding" });
-      }
-
-      if (buffer.length === 0) {
-        return res.status(400).json({ error: "Buffer is empty" });
-      }
-
-      // Parse Excel file
-      let workbook: XLSX.WorkBook;
-      try {
-        workbook = XLSX.read(buffer, { type: "buffer" });
-        console.log(`Workbook sheets: ${workbook.SheetNames.join(", ")}`);
-      } catch (error) {
-        console.error("Excel parse error:", error);
-        return res.status(400).json({ error: "Invalid Excel file format" });
-      }
-
-      if (workbook.SheetNames.length === 0) {
-        return res.status(400).json({ error: "Excel file has no sheets" });
-      }
-
-      // Get first sheet
-      const sheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[sheetName];
-      if (!worksheet) {
-        return res.status(400).json({ error: "Could not read worksheet" });
-      }
-
-      // Convert sheet to JSON
-      const rows = XLSX.utils.sheet_to_json(worksheet) as any[];
-      console.log(`Found ${rows.length} rows in Excel file`);
-
-      if (rows.length === 0) {
-        return res.status(400).json({ error: "Excel file has no data rows" });
-      }
-
-      // Process each row
-      let successCount = 0;
-      let errorCount = 0;
-      const errors: Array<{ row: number; reason: string }> = [];
-
-      for (let i = 0; i < rows.length; i++) {
-        const rowNumber = i + 2; // Excel rows start at 1, plus header
-        try {
-          const studentData = extractStudentFromRow(rows[i]);
-          
-          if (!studentData) {
-            errorCount++;
-            errors.push({ row: rowNumber, reason: "Missing required fields (CNE or Name)" });
-            continue;
-          }
-
-          // Validate with schema
-          const validation = insertEtudiantSchema.safeParse(studentData);
-          if (!validation.success) {
-            errorCount++;
-            const errorMsg = validation.error.errors.map(e => `${e.path.join(".")}: ${e.message}`).join("; ");
-            errors.push({ row: rowNumber, reason: errorMsg });
-            console.warn(`Row ${rowNumber} validation failed:`, errorMsg);
-            continue;
-          }
-
-          // Check for duplicate CNE
-          const existing = await storage.getStudentByCNE(validation.data.cne);
-          if (existing) {
-            // Update existing student
-            await storage.updateStudent(existing.id, validation.data);
-            console.log(`Row ${rowNumber}: Updated existing student (CNE: ${validation.data.cne})`);
-          } else {
-            // Create new student
-            await storage.createStudent(validation.data);
-            console.log(`Row ${rowNumber}: Created new student (CNE: ${validation.data.cne})`);
-          }
-
-          successCount++;
-        } catch (error) {
-          errorCount++;
-          const errorMsg = error instanceof Error ? error.message : "Unknown error";
-          errors.push({ row: rowNumber, reason: errorMsg });
-          console.error(`Row ${rowNumber} processing error:`, error);
-        }
-      }
-
-      console.log(`Import complete: ${successCount} success, ${errorCount} errors`);
-
-      // Return results
-      return res.json({
-        success: successCount,
-        errors: errorCount,
-        details: errors.length > 0 ? errors.slice(0, 10) : undefined, // Return first 10 errors
-      });
-    } catch (error) {
-      console.error("Import endpoint error:", error);
-      const message = error instanceof Error ? error.message : "Unknown error occurred";
-      return res.status(500).json({ error: `Import failed: ${message}` });
-    }
-  });
+  // Old import routes removed - use the new /api/students/exl endpoint from import.ts instead
 
   // Get all students (active only by default) with filters
   app.get("/api/students", async (req, res) => {

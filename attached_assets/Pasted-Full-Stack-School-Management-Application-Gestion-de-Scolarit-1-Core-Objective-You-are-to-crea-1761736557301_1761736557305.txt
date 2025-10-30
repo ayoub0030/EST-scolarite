@@ -35,7 +35,7 @@ generatedBy (string, name of the user)
 downloadCount (integer, default: 1)
 4. Backend API Functionality (REST API):
 Student Management:
-POST /api/students/import: Upload an Excel file. The backend will parse it and populate the Etudiant table.
+POST /api/students/exl: Upload an Excel file. The backend will parse it and populate the Etudiant table.
 GET /api/students: Fetch a list of students. Must only return students where is_retired is false. Should support query parameters for filtering (e.g., ?parcours=TMI&annee=1ère année).
 GET /api/students/:id: Fetch the full details of a single student.
 PUT /api/students/:id: Update a student's information.
