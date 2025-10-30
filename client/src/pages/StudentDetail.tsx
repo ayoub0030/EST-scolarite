@@ -32,7 +32,7 @@ export default function StudentDetail() {
     
     setGenerating(type);
     try {
-      console.log(`📄 Generating ${type} attestation for student ${studentId}`);
+      console.log(`📄 Generating ${type} attestation (Excel) for student ${studentId}`);
       
       const response = await fetch(`/api/students/${studentId}/attestation`, {
         method: "POST",
@@ -63,17 +63,71 @@ export default function StudentDetail() {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
-      console.log(`✓ Attestation downloaded: ${filename}`);
+      console.log(`✓ Excel attestation downloaded: ${filename}`);
       
       toast({
         title: "Attestation générée",
         description: `L'attestation ${type} a été téléchargée en Excel`,
       });
     } catch (error: any) {
-      console.error("Error generating attestation:", error);
+      console.error("Error generating Excel attestation:", error);
       toast({
         title: "Erreur",
         description: error.message || "Impossible de générer l'attestation",
+        variant: "destructive",
+      });
+    } finally {
+      setGenerating(null);
+    }
+  };
+
+  const handleGenerateAttestationPDF = async (type: "inscription" | "scolarité") => {
+    if (!studentId) return;
+    
+    setGenerating(`${type}-pdf`);
+    try {
+      console.log(`📄 Generating ${type} attestation (PDF) for student ${studentId}`);
+      
+      const response = await fetch(`/api/students/${studentId}/attestation-pdf`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to generate PDF attestation");
+      }
+
+      // Get filename from Content-Disposition header
+      const contentDisposition = response.headers.get("Content-Disposition");
+      let filename = `attestation_${type}_${student?.cne}.pdf`;
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="?([^"]+)"?/);
+        if (match) filename = match[1];
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      console.log(`✓ PDF attestation downloaded: ${filename}`);
+      
+      toast({
+        title: "Attestation générée",
+        description: `L'attestation ${type} a été téléchargée en PDF`,
+      });
+    } catch (error: any) {
+      console.error("Error generating PDF attestation:", error);
+      toast({
+        title: "Erreur",
+        description: error.message || "Impossible de générer l'attestation PDF",
         variant: "destructive",
       });
     } finally {
@@ -180,26 +234,61 @@ export default function StudentDetail() {
                 <CardTitle className="text-xl">Attestations</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Button
-                  className="w-full justify-start"
-                  variant="outline"
-                  onClick={() => handleGenerateAttestation("inscription")}
-                  disabled={!!generating}
-                  data-testid="button-generate-inscription"
-                >
-                  <FileText className="w-4 h-4 mr-2" />
-                  {generating === "inscription" ? "Génération..." : "Attestation d'Inscription"}
-                </Button>
-                <Button
-                  className="w-full justify-start"
-                  variant="outline"
-                  onClick={() => handleGenerateAttestation("scolarité")}
-                  disabled={!!generating}
-                  data-testid="button-generate-scolarite"
-                >
-                  <FileText className="w-4 h-4 mr-2" />
-                  {generating === "scolarité" ? "Génération..." : "Attestation de Scolarité"}
-                </Button>
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground font-medium">Attestation d'Inscription</p>
+                  <div className="flex gap-2">
+                    <Button
+                      className="flex-1 justify-start"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleGenerateAttestation("inscription")}
+                      disabled={!!generating}
+                      data-testid="button-generate-inscription"
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      {generating === "inscription" ? "..." : "Excel"}
+                    </Button>
+                    <Button
+                      className="flex-1 justify-start"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleGenerateAttestationPDF("inscription")}
+                      disabled={!!generating}
+                      data-testid="button-generate-inscription-pdf"
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      {generating === "inscription-pdf" ? "..." : "PDF"}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground font-medium">Attestation de Scolarité</p>
+                  <div className="flex gap-2">
+                    <Button
+                      className="flex-1 justify-start"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleGenerateAttestation("scolarité")}
+                      disabled={!!generating}
+                      data-testid="button-generate-scolarite"
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      {generating === "scolarité" ? "..." : "Excel"}
+                    </Button>
+                    <Button
+                      className="flex-1 justify-start"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleGenerateAttestationPDF("scolarité")}
+                      disabled={!!generating}
+                      data-testid="button-generate-scolarite-pdf"
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      {generating === "scolarité-pdf" ? "..." : "PDF"}
+                    </Button>
+                  </div>
+                </div>
               </CardContent>
             </Card>
 

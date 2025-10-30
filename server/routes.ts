@@ -18,6 +18,7 @@ import fs from "fs";
 import path from "path";
 import { registerImportRoutes } from "./import";
 import { generateAttestationExcel, generateAttestationFilename } from "./attestation";
+import { generateAttestationPDF, generateAttestationPDFFilename } from "./attestation-pdf";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -381,7 +382,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Student not found" });
       }
 
-      console.log(`📄 Generating ${type} attestation for student: ${student.cne}`);
+      console.log(`📄 Generating ${type} attestation (Excel) for student: ${student.cne}`);
 
       // Generate Excel attestation
       const buffer = generateAttestationExcel(student, type);
@@ -391,11 +392,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
       
-      console.log(`✓ Attestation generated: ${filename}`);
+      console.log(`✓ Excel attestation generated: ${filename}`);
       res.send(buffer);
     } catch (error: any) {
-      console.error("Error generating attestation:", error);
+      console.error("Error generating Excel attestation:", error);
       res.status(500).json({ error: error.message || "Failed to generate attestation" });
+    }
+  });
+
+  // Generate attestation PDF file for a student
+  app.post("/api/students/:id/attestation-pdf", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { type } = req.body as { type: "inscription" | "scolarité" };
+
+      // Validate type
+      if (!type || !["inscription", "scolarité"].includes(type)) {
+        return res.status(400).json({ error: "Invalid attestation type. Must be 'inscription' or 'scolarité'" });
+      }
+
+      // Get student
+      const student = await storage.getStudentById(id);
+      if (!student) {
+        return res.status(404).json({ error: "Student not found" });
+      }
+
+      console.log(`📄 Generating ${type} attestation (PDF) for student: ${student.cne}`);
+
+      // Generate PDF attestation
+      const buffer = await generateAttestationPDF(student, type);
+      const filename = generateAttestationPDFFilename(student, type);
+
+      // Set response headers
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      
+      console.log(`✓ PDF attestation generated: ${filename}`);
+      res.send(buffer);
+    } catch (error: any) {
+      console.error("Error generating PDF attestation:", error);
+      res.status(500).json({ error: error.message || "Failed to generate PDF attestation" });
     }
   });
 
