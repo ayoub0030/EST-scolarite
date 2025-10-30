@@ -1,10 +1,11 @@
 import { type Etudiant } from "@shared/schema";
+import JSZip from "jszip";
 
 /**
- * Generate a simple DOCX attestation file for a student
- * Uses a basic XML structure to create a Word document
+ * Generate a proper DOCX attestation file for a student
+ * Creates a valid ZIP-based DOCX structure compatible with Word 2019
  */
-export function generateAttestationDOCX(student: Etudiant, type: "inscription" | "scolarité"): Buffer {
+export async function generateAttestationDOCX(student: Etudiant, type: "inscription" | "scolarité"): Promise<Buffer> {
   // Get current date in French format
   const today = new Date();
   const dateStr = today.toLocaleDateString("fr-FR", {
@@ -18,10 +19,11 @@ export function generateAttestationDOCX(student: Etudiant, type: "inscription" |
   const academicYear = `${currentYear}-${currentYear + 1}`;
   const anneeLabel = student.annee || "1ère Année";
 
-  // Create Word document XML content
+  // Create the document XML content
   const docContent = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+            xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
   <w:body>
     <w:p>
       <w:pPr>
@@ -61,10 +63,7 @@ export function generateAttestationDOCX(student: Etudiant, type: "inscription" |
         <w:spacing w:line="240"/>
       </w:pPr>
       <w:r>
-        <w:t>Nom</w:t>
-      </w:r>
-      <w:r>
-        <w:t>                    : ${student.nomFr}</w:t>
+        <w:t>Nom                    : ${student.nomFr}</w:t>
       </w:r>
     </w:p>
 
@@ -73,10 +72,7 @@ export function generateAttestationDOCX(student: Etudiant, type: "inscription" |
         <w:spacing w:line="240"/>
       </w:pPr>
       <w:r>
-        <w:t>Prénom</w:t>
-      </w:r>
-      <w:r>
-        <w:t>                : ${student.prenomFr}</w:t>
+        <w:t>Prénom                : ${student.prenomFr}</w:t>
       </w:r>
     </w:p>
 
@@ -85,10 +81,7 @@ export function generateAttestationDOCX(student: Etudiant, type: "inscription" |
         <w:spacing w:line="240"/>
       </w:pPr>
       <w:r>
-        <w:t>CNIE</w:t>
-      </w:r>
-      <w:r>
-        <w:t>                    : ${student.cne}</w:t>
+        <w:t>CNIE                    : ${student.cne}</w:t>
       </w:r>
     </w:p>
 
@@ -97,10 +90,7 @@ export function generateAttestationDOCX(student: Etudiant, type: "inscription" |
         <w:spacing w:line="240"/>
       </w:pPr>
       <w:r>
-        <w:t>Date de naissance</w:t>
-      </w:r>
-      <w:r>
-        <w:t>        : ${student.dateNaissance || "N/A"}</w:t>
+        <w:t>Date de naissance        : ${student.dateNaissance || "N/A"}</w:t>
       </w:r>
     </w:p>
 
@@ -109,10 +99,7 @@ export function generateAttestationDOCX(student: Etudiant, type: "inscription" |
         <w:spacing w:line="240"/>
       </w:pPr>
       <w:r>
-        <w:t>Lieu Naissance</w:t>
-      </w:r>
-      <w:r>
-        <w:t>            : ${student.lieuNaissance || "N/A"}</w:t>
+        <w:t>Lieu Naissance            : ${student.lieuNaissance || "N/A"}</w:t>
       </w:r>
     </w:p>
 
@@ -257,21 +244,35 @@ export function generateAttestationDOCX(student: Etudiant, type: "inscription" |
   </w:body>
 </w:document>`;
 
-  // Create minimal DOCX structure (ZIP file with XML)
-  const docxBuffer = createMinimalDocx(docContent);
-  return docxBuffer;
-}
+  // Create proper DOCX ZIP structure
+  const zip = new JSZip();
 
-/**
- * Create a minimal DOCX file structure
- */
-function createMinimalDocx(docContent: string): Buffer {
-  // This creates a basic DOCX structure
-  // For production, use a proper library like docx or use a template
-  
-  // For now, return the XML as UTF-8 buffer
-  // A proper DOCX would be a ZIP with proper structure
-  return Buffer.from(docContent, "utf-8");
+  // Add [Content_Types].xml
+  zip.file(
+    "[Content_Types].xml",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`
+  );
+
+  // Add _rels/.rels
+  zip.folder("_rels")!.file(
+    ".rels",
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`
+  );
+
+  // Add word/document.xml
+  zip.folder("word")!.file("document.xml", docContent);
+
+  // Generate the DOCX file
+  const buffer = await zip.generateAsync({ type: "nodebuffer" });
+  return buffer;
 }
 
 /**

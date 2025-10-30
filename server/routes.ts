@@ -455,8 +455,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`📄 Generating ${type} attestation (Word) for student: ${student.cne}`);
 
-      // Generate DOCX attestation
-      const buffer = generateAttestationDOCX(student, type);
+      // Generate DOCX attestation (async function)
+      const buffer = await generateAttestationDOCX(student, type);
       const filename = generateAttestationDOCXFilename(student, type);
 
       // Set response headers
