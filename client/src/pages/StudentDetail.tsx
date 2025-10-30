@@ -32,32 +32,48 @@ export default function StudentDetail() {
     
     setGenerating(type);
     try {
-      const response = await fetch(`/api/students/${studentId}/generate-attestation`, {
+      console.log(`📄 Generating ${type} attestation for student ${studentId}`);
+      
+      const response = await fetch(`/api/students/${studentId}/attestation`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type }),
       });
 
-      if (!response.ok) throw new Error("Failed to generate attestation");
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to generate attestation");
+      }
+
+      // Get filename from Content-Disposition header
+      const contentDisposition = response.headers.get("Content-Disposition");
+      let filename = `attestation_${type}_${student?.cne}.xlsx`;
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="?([^"]+)"?/);
+        if (match) filename = match[1];
+      }
 
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `attestation_${type}_${student?.cne}.txt`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
+      console.log(`✓ Attestation downloaded: ${filename}`);
+      
       toast({
         title: "Attestation générée",
-        description: `L'attestation ${type} a été téléchargée`,
+        description: `L'attestation ${type} a été téléchargée en Excel`,
       });
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Error generating attestation:", error);
       toast({
         title: "Erreur",
-        description: "Impossible de générer l'attestation",
+        description: error.message || "Impossible de générer l'attestation",
         variant: "destructive",
       });
     } finally {

@@ -17,6 +17,7 @@ import {
 import fs from "fs";
 import path from "path";
 import { registerImportRoutes } from "./import";
+import { generateAttestationExcel, generateAttestationFilename } from "./attestation";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -360,6 +361,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error exporting to Excel:", error);
       res.status(400).json({ error: error.message || "Failed to export" });
+    }
+  });
+
+  // Generate attestation Excel file for a student
+  app.post("/api/students/:id/attestation", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { type } = req.body as { type: "inscription" | "scolarité" };
+
+      // Validate type
+      if (!type || !["inscription", "scolarité"].includes(type)) {
+        return res.status(400).json({ error: "Invalid attestation type. Must be 'inscription' or 'scolarité'" });
+      }
+
+      // Get student
+      const student = await storage.getStudentById(id);
+      if (!student) {
+        return res.status(404).json({ error: "Student not found" });
+      }
+
+      console.log(`📄 Generating ${type} attestation for student: ${student.cne}`);
+
+      // Generate Excel attestation
+      const buffer = generateAttestationExcel(student, type);
+      const filename = generateAttestationFilename(student, type);
+
+      // Set response headers
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      
+      console.log(`✓ Attestation generated: ${filename}`);
+      res.send(buffer);
+    } catch (error: any) {
+      console.error("Error generating attestation:", error);
+      res.status(500).json({ error: error.message || "Failed to generate attestation" });
     }
   });
 
