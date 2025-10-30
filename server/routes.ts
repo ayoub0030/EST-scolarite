@@ -19,6 +19,7 @@ import path from "path";
 import { registerImportRoutes } from "./import";
 import { generateAttestationExcel, generateAttestationFilename } from "./attestation";
 import { generateAttestationPDF, generateAttestationPDFFilename } from "./attestation-pdf";
+import { generateAttestationDOCX, generateAttestationDOCXFilename } from "./attestation-docx";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -432,6 +433,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error generating PDF attestation:", error);
       res.status(500).json({ error: error.message || "Failed to generate PDF attestation" });
+    }
+  });
+
+  // Generate attestation Word file for a student
+  app.post("/api/students/:id/attestation-docx", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { type } = req.body as { type: "inscription" | "scolarité" };
+
+      // Validate type
+      if (!type || !["inscription", "scolarité"].includes(type)) {
+        return res.status(400).json({ error: "Invalid attestation type. Must be 'inscription' or 'scolarité'" });
+      }
+
+      // Get student
+      const student = await storage.getStudentById(id);
+      if (!student) {
+        return res.status(404).json({ error: "Student not found" });
+      }
+
+      console.log(`📄 Generating ${type} attestation (Word) for student: ${student.cne}`);
+
+      // Generate DOCX attestation
+      const buffer = generateAttestationDOCX(student, type);
+      const filename = generateAttestationDOCXFilename(student, type);
+
+      // Set response headers
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      
+      console.log(`✓ Word attestation generated: ${filename}`);
+      res.send(buffer);
+    } catch (error: any) {
+      console.error("Error generating Word attestation:", error);
+      res.status(500).json({ error: error.message || "Failed to generate Word attestation" });
     }
   });
 

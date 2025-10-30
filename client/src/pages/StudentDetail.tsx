@@ -135,6 +135,60 @@ export default function StudentDetail() {
     }
   };
 
+  const handleGenerateAttestationDOCX = async (type: "inscription" | "scolarité") => {
+    if (!studentId) return;
+    
+    setGenerating(`${type}-docx`);
+    try {
+      console.log(`📄 Generating ${type} attestation (Word) for student ${studentId}`);
+      
+      const response = await fetch(`/api/students/${studentId}/attestation-docx`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to generate Word attestation");
+      }
+
+      // Get filename from Content-Disposition header
+      const contentDisposition = response.headers.get("Content-Disposition");
+      let filename = `attestation_${type}_${student?.cne}.docx`;
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="?([^"]+)"?/);
+        if (match) filename = match[1];
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      console.log(`✓ Word attestation downloaded: ${filename}`);
+      
+      toast({
+        title: "Attestation générée",
+        description: `L'attestation ${type} a été téléchargée en Word`,
+      });
+    } catch (error: any) {
+      console.error("Error generating Word attestation:", error);
+      toast({
+        title: "Erreur",
+        description: error.message || "Impossible de générer l'attestation Word",
+        variant: "destructive",
+      });
+    } finally {
+      setGenerating(null);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -259,6 +313,17 @@ export default function StudentDetail() {
                       <FileText className="w-4 h-4 mr-2" />
                       {generating === "inscription-pdf" ? "..." : "PDF"}
                     </Button>
+                    <Button
+                      className="flex-1 justify-start"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleGenerateAttestationDOCX("inscription")}
+                      disabled={!!generating}
+                      data-testid="button-generate-inscription-docx"
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      {generating === "inscription-docx" ? "..." : "Word"}
+                    </Button>
                   </div>
                 </div>
 
@@ -286,6 +351,17 @@ export default function StudentDetail() {
                     >
                       <FileText className="w-4 h-4 mr-2" />
                       {generating === "scolarité-pdf" ? "..." : "PDF"}
+                    </Button>
+                    <Button
+                      className="flex-1 justify-start"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleGenerateAttestationDOCX("scolarité")}
+                      disabled={!!generating}
+                      data-testid="button-generate-scolarite-docx"
+                    >
+                      <FileText className="w-4 h-4 mr-2" />
+                      {generating === "scolarité-docx" ? "..." : "Word"}
                     </Button>
                   </div>
                 </div>
