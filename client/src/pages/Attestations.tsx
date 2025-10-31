@@ -23,23 +23,15 @@ export default function Attestations() {
   const queryParams = new URLSearchParams();
   if (parcours) queryParams.append("parcours", parcours);
   if (annee) queryParams.append("annee", annee);
+  if (search) queryParams.append("search", search);
   const queryString = queryParams.toString();
 
   const { data: students = [], isLoading } = useQuery<Etudiant[]>({
     queryKey: ["/api/students", queryString],
   });
 
-  // Filter students by search term (CNE or name)
-  const filteredStudents = students.filter(s => {
-    if (!search) return true;
-    const searchLower = search.toLowerCase();
-    return (
-      s.cne.toLowerCase().includes(searchLower) ||
-      s.nomFr.toLowerCase().includes(searchLower) ||
-      s.prenomFr.toLowerCase().includes(searchLower) ||
-      `${s.nomFr} ${s.prenomFr}`.toLowerCase().includes(searchLower)
-    );
-  });
+  // Use students directly (filtering is done on backend)
+  const filteredStudents = students;
 
   const uniqueParcours = [...new Set(students.map(s => s.parcours))].sort();
   const uniqueAnnees = [...new Set(students.map(s => s.annee))].sort();
