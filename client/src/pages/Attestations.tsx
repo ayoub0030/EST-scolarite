@@ -12,6 +12,7 @@ import type { Etudiant } from "@shared/schema";
 export default function Attestations() {
   const [parcours, setParcours] = useState<string>("");
   const [annee, setAnnee] = useState<string>("");
+  const [search, setSearch] = useState<string>("");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [attestationType, setAttestationType] = useState<"inscription" | "scolarité">("inscription");
   const [fileFormat, setFileFormat] = useState<"pdf" | "docx">("pdf");
@@ -28,6 +29,18 @@ export default function Attestations() {
     queryKey: ["/api/students", queryString],
   });
 
+  // Filter students by search term (CNE or name)
+  const filteredStudents = students.filter(s => {
+    if (!search) return true;
+    const searchLower = search.toLowerCase();
+    return (
+      s.cne.toLowerCase().includes(searchLower) ||
+      s.nomFr.toLowerCase().includes(searchLower) ||
+      s.prenomFr.toLowerCase().includes(searchLower) ||
+      `${s.nomFr} ${s.prenomFr}`.toLowerCase().includes(searchLower)
+    );
+  });
+
   const uniqueParcours = [...new Set(students.map(s => s.parcours))].sort();
   const uniqueAnnees = [...new Set(students.map(s => s.annee))].sort();
 
@@ -42,10 +55,10 @@ export default function Attestations() {
   };
 
   const toggleAll = () => {
-    if (selectedIds.size === students.length) {
+    if (selectedIds.size === filteredStudents.length) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(students.map(s => s.id)));
+      setSelectedIds(new Set(filteredStudents.map(s => s.id)));
     }
   };
 
@@ -77,7 +90,16 @@ export default function Attestations() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `attestations_${attestationType}_${fileFormat}_${new Date().toISOString().split('T')[0]}.zip`;
+      
+      // Generate personalized filename with timestamp to avoid duplicates
+      const now = new Date();
+      const dateStr = now.toISOString().split('T')[0]; // YYYY-MM-DD
+      const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-'); // HH-MM-SS
+      const typeLabel = attestationType === "inscription" ? "Inscription" : "Scolarité";
+      const formatLabel = fileFormat.toUpperCase();
+      const studentCount = selectedIds.size;
+      
+      a.download = `Attestations_${typeLabel}_${formatLabel}_${studentCount}etudiants_${dateStr}_${timeStr}.zip`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -111,6 +133,20 @@ export default function Attestations() {
         {/* Filter Bar */}
         <Card className="p-4 mb-6">
           <div className="flex flex-wrap items-end gap-4">
+            <div className="flex-1 min-w-[250px]">
+              <label className="block text-sm font-medium text-foreground mb-2">
+                Rechercher (CNE ou Nom)
+              </label>
+              <input
+                type="text"
+                placeholder="Entrez CNE ou nom d'étudiant..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full px-3 py-2 border border-input rounded-md bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                data-testid="input-search"
+              />
+            </div>
+
             <div className="w-[250px]">
               <label className="block text-sm font-medium text-foreground mb-2">
                 Parcours/Filière
@@ -226,7 +262,7 @@ export default function Attestations() {
                 <tr>
                   <th className="px-6 py-4 w-12">
                     <Checkbox
-                      checked={students.length > 0 && selectedIds.size === students.length}
+                      checked={filteredStudents.length > 0 && selectedIds.size === filteredStudents.length}
                       onCheckedChange={toggleAll}
                       data-testid="checkbox-select-all"
                     />
@@ -255,16 +291,16 @@ export default function Attestations() {
                       </div>
                     </td>
                   </tr>
-                ) : students.length === 0 ? (
+                ) : filteredStudents.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-6 py-12 text-center">
                       <p className="text-muted-foreground text-base">
-                        Aucun étudiant trouvé
+                        {search ? "Aucun étudiant correspondant à votre recherche" : "Aucun étudiant trouvé"}
                       </p>
                     </td>
                   </tr>
                 ) : (
-                  students.map((student) => (
+                  filteredStudents.map((student) => (
                     <tr 
                       key={student.id}
                       className="hover-elevate cursor-pointer"
