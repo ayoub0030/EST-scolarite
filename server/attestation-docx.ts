@@ -31,54 +31,81 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
     <w:p>
       <w:pPr>
         <w:jc w:val="center"/>
-        <w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>
+        <w:shd w:val="clear" w:color="auto" w:fill="F8F9FA"/>
         <w:pBdr>
-          <w:bottom w:val="single" w:sz="8" w:space="1" w:color="4472C4"/>
+          <w:bottom w:val="double" w:sz="12" w:space="1" w:color="2F5496"/>
         </w:pBdr>
-        <w:spacing w:before="360" w:after="120" w:line="360" w:lineRule="auto"/>
+        <w:spacing w:before="240" w:after="80" w:line="360" w:lineRule="auto"/>
       </w:pPr>
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:b/>
-          <w:sz w:val="28"/>
-          <w:color w:val="2F5496"/>
+          <w:sz w:val="32"/>
+          <w:color w:val="1F4E79"/>
+          <w:spacing w:val="20"/>
         </w:rPr>
         <w:t>ÉCOLE SUPÉRIEURE DE TECHNOLOGIE D'AGADIR</w:t>
       </w:r>
     </w:p>
 
-    <!-- Main title -->
+    <!-- Main title with decorative elements -->
     <w:p>
       <w:pPr>
         <w:jc w:val="center"/>
-        <w:spacing w:before="240" w:after="240"/>
+        <w:spacing w:before="160" w:after="160"/>
       </w:pPr>
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:b/>
           <w:sz w:val="28"/>
-          <w:color w:val="2F5496"/>
+          <w:color w:val="C00000"/>
+          <w:u w:val="single" w:color="C00000" w:sz="12" w:space="0"/>
+          <w:spacing w:val="10"/>
         </w:rPr>
         <w:t>ATTESTATION D'INSCRIPTION</w:t>
       </w:r>
     </w:p>
     
-    <!-- Reference number with accent color -->
+    <!-- Reference number with badge style -->
     <w:p>
       <w:pPr>
         <w:jc w:val="center"/>
-        <w:spacing w:after="360"/>
+        <w:spacing w:before="40" w:after="200"/>
       </w:pPr>
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:b/>
-          <w:color w:val="C00000"/>
-          <w:sz w:val="22"/>
+          <w:color w:val="FFFFFF"/>
+          <w:sz w:val="20"/>
+          <w:shd w:val="clear" w:color="auto" w:fill="2F5496"/>
+          <w:spacing w:val="4"/>
         </w:rPr>
-        <w:t>Référence: ${refNumber}</w:t>
+        <w:t> </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:color w:val="FFFFFF"/>
+          <w:sz w:val="20"/>
+          <w:shd w:val="clear" w:color="auto" w:fill="2F5496"/>
+          <w:spacing w:val="4"/>
+        </w:rPr>
+        <w:t> Référence: ${refNumber} </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:color w:val="FFFFFF"/>
+          <w:sz w:val="20"/>
+          <w:shd w:val="clear" w:color="auto" w:fill="2F5496"/>
+          <w:spacing w:val="4"/>
+        </w:rPr>
+        <w:t> </w:t>
       </w:r>
     </w:p>
 
@@ -97,12 +124,30 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
       </w:r>
     </w:p>
 
-    <!-- Student information with tabbed alignment -->
-    <w:p>
-      <w:pPr>
-        <w:spacing w:line="280" w:lineRule="auto"/>
-        <w:ind w:left="720" w:hanging="360"/>
-      </w:pPr>
+    <!-- Student information with modern layout -->
+    <w:tbl>
+      <w:tblPr>
+        <w:tblStyle w:val="TableGrid"/>
+        <w:tblW w:w="0" w:type="auto"/>
+        <w:tblBorders>
+          <w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+          <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+          <w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+          <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+          <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+          <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+        </w:tblBorders>
+        <w:tblLook w:val="04A0"/>
+      </w:tblPr>
+      <w:tr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="3000" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:spacing w:line="300" w:lineRule="auto"/>
+            </w:pPr>
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
@@ -405,32 +450,47 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
       </w:r>
     </w:p>
 
-    <!-- Closing paragraph with better spacing -->
+    <!-- Enhanced closing paragraph with decorative elements -->
     <w:p>
       <w:pPr>
-        <w:spacing w:before="360" w:line="360" w:lineRule="auto"/>
-        <w:ind w:left="360"/>
+        <w:spacing w:before="360" w:after="120" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="360" w:right="360"/>
+        <w:pBdr>
+          <w:top w:val="single" w:sz="4" w:space="1" w:color="D9D9D9"/>
+          <w:left w:val="single" w:sz="4" w:space="1" w:color="D9D9D9"/>
+          <w:bottom w:val="single" w:sz="4" w:space="1" w:color="D9D9D9"/>
+          <w:right w:val="single" w:sz="4" w:space="1" w:color="D9D9D9"/>
+        </w:pBdr>
+        <w:shd w:val="clear" w:color="auto" w:fill="F8F9FA"/>
       </w:pPr>
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:sz w:val="20"/>
           <w:i/>
+          <w:color w:val="2F5496"/>
         </w:rPr>
         <w:t>Cette attestation est délivrée à l'intéressé(e), sur sa demande, pour servir et valoir ce que de droit.</w:t>
       </w:r>
     </w:p>
 
-    <!-- Signature section -->
+    <!-- Enhanced signature section with watermark -->
     <w:p>
       <w:pPr>
-        <w:spacing w:before="720" w:line="360" w:lineRule="auto"/>
-        <w:ind w:left="1800"/>
+        <w:spacing w:before="480" w:after="40" w:line="360" w:lineRule="auto"/>
+      </w:pPr>
+    </w:p>
+    
+    <w:p>
+      <w:pPr>
+        <w:spacing w:after="0" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="3600" w:right="360"/>
       </w:pPr>
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:sz w:val="20"/>
+          <w:color w:val="2F5496"/>
         </w:rPr>
         <w:t>Fait à Agadir, le ${today.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</w:t>
       </w:r>
@@ -438,14 +498,15 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
 
     <w:p>
       <w:pPr>
-        <w:spacing w:before="360" w:line="360" w:lineRule="auto"/>
-        <w:ind w:left="1800"/>
+        <w:spacing w:before="40" w:after="0" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="3600" w:right="360"/>
       </w:pPr>
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:b/>
           <w:sz w:val="20"/>
+          <w:color w:val="2F5496"/>
         </w:rPr>
         <w:t>Le Directeur,</w:t>
       </w:r>
@@ -497,25 +558,43 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
 
     <w:p>
       <w:pPr>
-        <w:spacing w:line="360" w:lineRule="auto"/>
-        <w:ind w:left="1800"/>
+        <w:spacing w:before="20" w:after="0" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="3600" w:right="360"/>
       </w:pPr>
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:sz w:val="20"/>
-          <w:u w:val="single"/>
         </w:rPr>
-        <w:tab/>
-        <w:t> </w:t>
         <w:tab/>
       </w:r>
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:sz w:val="20"/>
+          <w:u w:val="single"/>
         </w:rPr>
-        <w:tab/>
+        <w:t>                                                                 </w:t>
+      </w:r>
+    </w:p>
+    
+    <!-- Watermark -->
+    <w:p>
+      <w:pPr>
+        <w:framePr w:w="0" w:h="0" w:hRule="exact" w:space="0" w:anchorLock="1"/>
+        <w:rPr>
+          <w:color w:val="E6E6E6"/>
+          <w:sz w:val="80"/>
+          <w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/>
+        </w:rPr>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:color w:val="F0F0F0"/>
+          <w:sz w:val="80"/>
+          <w:shd w:val="clear" w:color="auto" w:fill="FFFFFF"/>
+        </w:rPr>
+        <w:t>${refNumber}</w:t>
       </w:r>
     </w:p>
 
