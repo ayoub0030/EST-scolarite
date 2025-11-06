@@ -19,32 +19,283 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
   const academicYear = `${currentYear}-${currentYear + 1}`;
   const anneeLabel = student.annee || "1ère Année";
 
-  // Create the document XML content
+  // Create the document XML content with enhanced design
   const docContent = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
             xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-            xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+            xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+            xmlns:w10="urn:schemas-microsoft-com:office:word"
+            xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
   <w:body>
+    <!-- Header with school name and logo -->
     <w:p>
       <w:pPr>
         <w:jc w:val="center"/>
-        <w:spacing w:line="240"/>
+        <w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>
+        <w:pBdr>
+          <w:bottom w:val="single" w:sz="8" w:space="1" w:color="4472C4"/>
+        </w:pBdr>
+        <w:spacing w:before="360" w:after="120" w:line="360" w:lineRule="auto"/>
       </w:pPr>
       <w:r>
         <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:b/>
-          <w:sz w:val="32"/>
+          <w:sz w:val="28"/>
+          <w:color w:val="2F5496"/>
+        </w:rPr>
+        <w:t>ÉCOLE SUPÉRIEURE DE TECHNOLOGIE D'AGADIR</w:t>
+      </w:r>
+    </w:p>
+
+    <!-- Main title -->
+    <w:p>
+      <w:pPr>
+        <w:jc w:val="center"/>
+        <w:spacing w:before="240" w:after="240"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="28"/>
+          <w:color w:val="2F5496"/>
         </w:rPr>
         <w:t>ATTESTATION D'INSCRIPTION</w:t>
       </w:r>
     </w:p>
     
+    <!-- Reference number with accent color -->
     <w:p>
       <w:pPr>
         <w:jc w:val="center"/>
-        <w:spacing w:line="240"/>
+        <w:spacing w:after="360"/>
       </w:pPr>
       <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:color w:val="C00000"/>
+          <w:sz w:val="22"/>
+        </w:rPr>
+        <w:t>Référence: ${refNumber}</w:t>
+      </w:r>
+    </w:p>
+
+    <!-- Introduction paragraph with better spacing -->
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="360"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Le Directeur de l'École Supérieure de Technologie d'Agadir atteste que l'étudiant(e) :</w:t>
+      </w:r>
+    </w:p>
+
+    <!-- Student information with tabbed alignment -->
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="280" w:lineRule="auto"/>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Nom</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>${student.nomFr}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="280" w:lineRule="auto"/>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Prénom</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>${student.prenomFr}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="280" w:lineRule="auto"/>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>CNE</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>${student.cne}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="280" w:lineRule="auto"/>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Date de naissance</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>${student.dateNaissance || "N/A"}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="280" w:lineRule="auto"/>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Lieu de naissance</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>${student.lieuNaissance || "N/A"}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="280" w:lineRule="auto"/>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Code National de l'Étudiant</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>${student.cne}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="280" w:lineRule="auto"/>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Code d'Inscription</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:color w:val="C00000"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
         <w:t>${refNumber}</w:t>
       </w:r>
     </w:p>
@@ -54,70 +305,74 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
         <w:spacing w:line="240"/>
       </w:pPr>
       <w:r>
-        <w:t>Le Directeur de l'École Supérieure de Technologie d'Agadir atteste que l'étudiant (e) :</w:t>
+        <w:t></w:t>
+      </w:r>
+    </w:p>
+
+    <!-- Main content with better spacing -->
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="360"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Est dûment inscrit(e) en </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>${anneeLabel}</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t> à l'École Supérieure de Technologie d'Agadir, pour l'année universitaire </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>${academicYear}</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>.</w:t>
       </w:r>
     </w:p>
 
     <w:p>
       <w:pPr>
-        <w:spacing w:line="240"/>
+        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="360"/>
       </w:pPr>
       <w:r>
-        <w:t>Nom                    : ${student.nomFr}</w:t>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Filière : </w:t>
       </w:r>
-    </w:p>
-
-    <w:p>
-      <w:pPr>
-        <w:spacing w:line="240"/>
-      </w:pPr>
       <w:r>
-        <w:t>Prénom                : ${student.prenomFr}</w:t>
-      </w:r>
-    </w:p>
-
-    <w:p>
-      <w:pPr>
-        <w:spacing w:line="240"/>
-      </w:pPr>
-      <w:r>
-        <w:t>CNIE                    : ${student.cne}</w:t>
-      </w:r>
-    </w:p>
-
-    <w:p>
-      <w:pPr>
-        <w:spacing w:line="240"/>
-      </w:pPr>
-      <w:r>
-        <w:t>Date de naissance        : ${student.dateNaissance || "N/A"}</w:t>
-      </w:r>
-    </w:p>
-
-    <w:p>
-      <w:pPr>
-        <w:spacing w:line="240"/>
-      </w:pPr>
-      <w:r>
-        <w:t>Lieu Naissance            : ${student.lieuNaissance || "N/A"}</w:t>
-      </w:r>
-    </w:p>
-
-    <w:p>
-      <w:pPr>
-        <w:spacing w:line="240"/>
-      </w:pPr>
-      <w:r>
-        <w:t>Code National de l'Étudiant : ${student.cne}</w:t>
-      </w:r>
-    </w:p>
-
-    <w:p>
-      <w:pPr>
-        <w:spacing w:line="240"/>
-      </w:pPr>
-      <w:r>
-        <w:t>Code d'Inscription        :${refNumber}</w:t>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>${student.parcours || "Non spécifiée"}</w:t>
       </w:r>
     </w:p>
 
@@ -130,14 +385,6 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
       </w:r>
     </w:p>
 
-    <w:p>
-      <w:pPr>
-        <w:spacing w:line="240"/>
-      </w:pPr>
-      <w:r>
-        <w:t>Inscrit(e) en ${anneeLabel} à l'Ecole Supérieure de Technologie d'Agadir.</w:t>
-      </w:r>
-    </w:p>
 
     <w:p>
       <w:pPr>
@@ -148,14 +395,6 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
       </w:r>
     </w:p>
 
-    <w:p>
-      <w:pPr>
-        <w:spacing w:line="240"/>
-      </w:pPr>
-      <w:r>
-        <w:t>Année universitaire : ${academicYear}</w:t>
-      </w:r>
-    </w:p>
 
     <w:p>
       <w:pPr>
@@ -166,30 +405,117 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
       </w:r>
     </w:p>
 
+    <!-- Closing paragraph with better spacing -->
     <w:p>
       <w:pPr>
-        <w:spacing w:line="240"/>
+        <w:spacing w:before="360" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="360"/>
       </w:pPr>
       <w:r>
-        <w:t>Filière : ${student.parcours || "N/A"}</w:t>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+          <w:i/>
+        </w:rPr>
+        <w:t>Cette attestation est délivrée à l'intéressé(e), sur sa demande, pour servir et valoir ce que de droit.</w:t>
+      </w:r>
+    </w:p>
+
+    <!-- Signature section -->
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="720" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="1800"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Fait à Agadir, le ${today.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</w:t>
       </w:r>
     </w:p>
 
     <w:p>
       <w:pPr>
-        <w:spacing w:line="240"/>
+        <w:spacing w:before="360" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="1800"/>
       </w:pPr>
       <w:r>
-        <w:t></w:t>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:t>Le Directeur,</w:t>
       </w:r>
     </w:p>
 
     <w:p>
       <w:pPr>
-        <w:spacing w:line="240"/>
+        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="1800"/>
       </w:pPr>
       <w:r>
-        <w:t>Cette attestation est délivrée à l'intéressé(e), sur sa demande, pour servir et valoir ce que le droit.</w:t>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="1"/>
+        </w:rPr>
+        <w:ptab w:relativeTo="margin" w:alignment="left" w:leader="none" w:relativeAnchor="text"/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="1"/>
+        </w:rPr>
+        <w:ptab w:relativeTo="margin" w:alignment="left" w:leader="none" w:relativeAnchor="text"/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="1800"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:b/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="1800"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+          <w:u w:val="single"/>
+        </w:rPr>
+        <w:tab/>
+        <w:t> </w:t>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
+          <w:sz w:val="20"/>
+        </w:rPr>
+        <w:tab/>
       </w:r>
     </w:p>
 
