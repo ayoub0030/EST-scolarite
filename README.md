@@ -4,7 +4,7 @@
 
 > **Important Notice**: This is a private repository containing a freelance project developed for a university client in Agadir, Morocco. Access to this repository is strictly limited to authorized personnel and AI-assisted development tools.
 
-A comprehensive school management system developed for [University Name] in Agadir, designed for student administration, document generation, and academic tracking. This system was built as a freelance project to modernize the university's student record management and document generation processes.
+A comprehensive school management system developed for [University Name] in Agadir, designed for student adminasdasdasdasdistration, document generation, and academic tracking. This system was built as a freelance project to modernize the university's student record management and document generation processes.
 
 ## 🔒 Access Information
 
