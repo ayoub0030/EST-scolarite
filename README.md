@@ -6,6 +6,27 @@
 
 A comprehensive school management system developed for [University Name] in Agadir, designed for student administration, document generation, and academic tracking. This system was built as a freelance project to modernize the university's student record management and document generation processes.
 
+## 🚀 Recent Updates
+
+### Excel Import System (November 2025)
+- 🆕 **Excel/CSV Import** with intelligent column mapping
+- 🔄 Automatic student creation/updates from spreadsheets
+- ✅ Data validation and error reporting
+- 📊 Supports bulk operations for efficient data management
+
+### Document Generation (November 2025)
+- ✨ **Batch Processing** for multiple attestations
+- 🎯 Personalized ZIP filenames with timestamps
+- 🔍 Enhanced search and filter capabilities
+- 📑 Support for both PDF and Word (DOCX) formats
+- 🎨 Customizable document templates
+
+### User Experience (November 2025)
+- 🔍 Real-time search across student records
+- ✅ Improved form validation
+- 📱 Mobile-responsive design improvements
+- ⚡ Performance optimizations
+
 ## 🔒 Access Information
 
 - This is a **private repository**
