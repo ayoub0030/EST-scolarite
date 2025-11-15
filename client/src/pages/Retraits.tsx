@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import type { Etudiant } from "@shared/schema";
+import type { Inscrit } from "@shared/schema";
 
 export default function Retraits() {
   const { toast } = useToast();
 
-  const { data: retiredStudents = [], isLoading } = useQuery<Etudiant[]>({
+  const { data: retiredStudents = [], isLoading } = useQuery<Inscrit[]>({
     queryKey: ["/api/retraits"],
   });
 
@@ -108,7 +108,7 @@ export default function Retraits() {
                       data-testid={`row-retired-${student.id}`}
                     >
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="font-mono text-sm text-foreground">{student.cne}</span>
+                        <span className="font-mono text-sm text-foreground">{student.code}</span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="text-sm font-medium text-foreground">

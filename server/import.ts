@@ -1,100 +1,94 @@
 import express, { type Express, type Request, type Response } from "express";
 import * as XLSX from "xlsx";
 import { storage } from "./storage";
-import { insertEtudiantSchema, type InsertEtudiant } from "@shared/schema";
+import { insertInscritSchema, type InsertInscrit } from "@shared/schema";
 
 /**
  * Extract student data from Excel row
- * Expected columns: CNE, Nom Complet, CIN, Parcours, Année, Statut
+ * Expected columns from user's Excel file:
+ * Code, NomFr, NomAr, PrenomFr, PrenomAr, Cin, Genre, DateNaissance, etc.
  */
-function extractStudentFromRow(row: any): InsertEtudiant | null {
+function extractInscritFromRow(row: any): InsertInscrit | null {
   try {
     // Helper to coerce values to strings
     const toString = (val: any): string => {
-      if (val === undefined || val === null) return "";
+      if (val === undefined || val === null || val === "") return "";
       return String(val).trim();
     };
 
-    // Extract CNE (required)
-    const cne = toString(row.CNE || row.cne);
-    if (!cne) {
-      console.warn("❌ Row skipped: missing CNE");
-      return null;
-    }
-
-    // Extract "Nom Complet" and split into nomFr and prenomFr
-    const fullName = toString(row["Nom Complet"] || row["Nom complet"] || row["NOM COMPLET"]);
-    if (!fullName) {
-      console.warn(`❌ Row skipped (CNE: ${cne}): missing Nom Complet`);
-      return null;
-    }
-
-    // Split full name: first word is last name, rest is first name
-    const nameParts = fullName.split(/\s+/).filter(p => p.length > 0);
-    if (nameParts.length === 0) {
-      console.warn(`❌ Row skipped (CNE: ${cne}): Nom Complet is empty after split`);
-      return null;
-    }
-
-    const nomFr = nameParts[0];
-    const prenomFr = nameParts.length > 1 ? nameParts.slice(1).join(" ") : " ";
-
-    // Extract CIN (optional)
-    const cin = toString(row.CIN || row.cin);
-
-    // Extract Parcours (required)
-    const parcours = toString(row.Parcours || row.parcours || row["Filière"] || row.filiere);
-    if (!parcours) {
-      console.warn(`❌ Row skipped (CNE: ${cne}): missing Parcours`);
-      return null;
-    }
-
-    // Extract Année (required)
-    const annee = toString(row.Année || row.annee || row["Année d'étude"] || row["Niveau"]);
-    if (!annee) {
-      console.warn(`❌ Row skipped (CNE: ${cne}): missing Année`);
-      return null;
-    }
-
-    // Use current year for inscription year
-    const anneeInscription = new Date().getFullYear().toString();
-
-    // Extract Statut and check for retirement
-    const statut = toString(row.Statut || row.statut);
-    const isRetired = /retir/i.test(statut);
-
-    // Build student object
-    const studentData: InsertEtudiant = {
-      cne,
-      nomFr,
-      prenomFr,
-      cin: cin || undefined,
-      anneeInscription,
-      parcours,
-      annee,
-      isRetired: isRetired || undefined,
-      nomAr: undefined,
-      prenomAr: undefined,
-      genre: undefined,
-      dateNaissance: undefined,
-      lieuNaissance: undefined,
-      iteration: undefined,
-      serieBac: undefined,
-      moyenneBac: undefined,
-      moyenneNationale: undefined,
-      moyenneRegionale: undefined,
-      telephone: undefined,
-      email: undefined,
-      adresse: undefined,
-      nomPere: undefined,
-      nomMere: undefined,
-      telephoneParent: undefined,
+    const toNumber = (val: any): number | undefined => {
+      if (val === undefined || val === null || val === "") return undefined;
+      const num = Number(val);
+      return isNaN(num) ? undefined : num;
     };
 
-    console.log(`✓ Row extracted (CNE: ${cne}): nomFr="${nomFr}", prenomFr="${prenomFr}"`);
-    return studentData;
+    // Convert Excel date number to readable date
+    const toDate = (val: any): string | undefined => {
+      if (!val) return undefined;
+      if (typeof val === "number") {
+        const date = XLSX.SSF.parse_date_code(val);
+        return `${date.d}/${date.m}/${date.y}`;
+      }
+      return toString(val);
+    };
+
+    // Extract Code (required)
+    const code = toString(row.Code);
+    if (!code) {
+      console.warn("❌ Row skipped: missing Code");
+      return null;
+    }
+
+    // Extract names (required)
+    const nomFr = toString(row.NomFr);
+    const prenomFr = toString(row.PrenomFr);
+    
+    if (!nomFr || !prenomFr) {
+      console.warn(`❌ Row skipped (Code: ${code}): missing nom/prenom`);
+      return null;
+    }
+
+    // Extract parcours (required)
+    const parcours = toString(row.Parcours);
+    if (!parcours) {
+      console.warn(`❌ Row skipped (Code: ${code}): missing Parcours`);
+      return null;
+    }
+
+    // Build inscrit object with all fields from Excel
+    const inscritData: InsertInscrit = {
+      code,
+      nomFr,
+      prenomFr,
+      nomAr: toString(row.NomAr) || undefined,
+      prenomAr: toString(row.PrenomAr) || undefined,
+      cin: toString(row.Cin) || undefined,
+      genre: toString(row.Genre) || undefined,
+      dateNaissance: toDate(row.DateNaissance),
+      lieuNaissance: toString(row.LieuNaissance) || undefined,
+      serieBac: toString(row.serieBac) || undefined,
+      annee: toNumber(row.Annee),
+      typeBac: toString(row.TypeBac) || undefined,
+      region: toString(row.Region) || undefined,
+      province: toString(row.Province) || undefined,
+      commune: toString(row.Commune) || undefined,
+      telephone: toString(row.Telephone) || undefined,
+      email: toString(row.Email) || undefined,
+      score: toString(row.Score) || undefined,
+      moyenneNationale: toString(row.MoyenneNationale) || undefined,
+      moyenneRegionale: toString(row.MoyenneRegionale) || undefined,
+      parcours,
+      parcoursAbr: toString(row.Parcours_abr) || undefined,
+      anneeUniversitaire: toString(row.AnneeUniversitaire) || undefined,
+      niveau: toString(row.Niveau) || undefined,
+      statut: toString(row.Statut) || undefined,
+      anneeInscription: toNumber(row.Annee_Inscription),
+    };
+
+    console.log(`✓ Row extracted (Code: ${code}): ${nomFr} ${prenomFr}`);
+    return inscritData;
   } catch (error) {
-    console.error("Error extracting student data:", error);
+    console.error("Error extracting inscrit data:", error);
     return null;
   }
 }
@@ -103,7 +97,7 @@ function extractStudentFromRow(row: any): InsertEtudiant | null {
  * Register Excel import endpoint
  */
 export function registerImportRoutes(app: Express): void {
-  app.post("/api/students/exl", express.json({ limit: '50mb' }), async (req: Request, res: Response) => {
+  app.post("/api/inscrits/exl", express.json({ limit: '50mb' }), async (req: Request, res: Response) => {
     try {
       console.log("\n📥 ===== EXCEL IMPORT REQUEST RECEIVED =====");
 
@@ -182,16 +176,16 @@ export function registerImportRoutes(app: Express): void {
       for (let i = 0; i < rows.length; i++) {
         const rowNumber = i + 2; // Excel rows start at 1, plus header
         try {
-          const studentData = extractStudentFromRow(rows[i]);
+          const inscritData = extractInscritFromRow(rows[i]);
 
-          if (!studentData) {
+          if (!inscritData) {
             errorCount++;
-            errors.push({ row: rowNumber, reason: "Missing required fields (CNE, Nom Complet, Parcours, or Année)" });
+            errors.push({ row: rowNumber, reason: "Missing required fields (Code, NomFr, PrenomFr, or Parcours)" });
             continue;
           }
 
           // Validate with schema
-          const validation = insertEtudiantSchema.safeParse(studentData);
+          const validation = insertInscritSchema.safeParse(inscritData);
           if (!validation.success) {
             errorCount++;
             const errorMsg = validation.error.errors.map(e => `${e.path.join(".")}: ${e.message}`).join("; ");
@@ -200,16 +194,16 @@ export function registerImportRoutes(app: Express): void {
             continue;
           }
 
-          // Check for duplicate CNE
-          const existing = await storage.getStudentByCNE(validation.data.cne);
+          // Check for duplicate Code
+          const existing = await storage.getInscritByCode(validation.data.code);
           if (existing) {
-            // Update existing student
-            await storage.updateStudent(existing.id, validation.data);
-            console.log(`✓ Row ${rowNumber}: Updated student (CNE: ${validation.data.cne})`);
+            // Update existing inscrit
+            await storage.updateInscrit(existing.id, validation.data);
+            console.log(`✓ Row ${rowNumber}: Updated inscrit (Code: ${validation.data.code})`);
           } else {
-            // Create new student
-            await storage.createStudent(validation.data);
-            console.log(`✓ Row ${rowNumber}: Created student (CNE: ${validation.data.cne})`);
+            // Create new inscrit
+            await storage.createInscrit(validation.data);
+            console.log(`✓ Row ${rowNumber}: Created inscrit (Code: ${validation.data.code})`);
           }
 
           successCount++;
@@ -238,5 +232,5 @@ export function registerImportRoutes(app: Express): void {
     }
   });
 
-  console.log("✓ Import endpoint registered: POST /api/students/exl");
+  console.log("✓ Import endpoint registered: POST /api/inscrits/exl");
 }

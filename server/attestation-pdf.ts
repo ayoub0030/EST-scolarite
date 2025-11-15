@@ -1,10 +1,10 @@
 import PDFDocument from "pdfkit";
-import { type Etudiant } from "@shared/schema";
+import { type Inscrit } from "@shared/schema";
 
 /**
  * Generate a PDF attestation file for a student with predefined schema
  */
-export function generateAttestationPDF(student: Etudiant, type: "inscription" | "scolarité"): Buffer {
+export function generateAttestationPDF(student: Inscrit, type: "inscription" | "scolarité"): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     try {
       const doc = new PDFDocument({
@@ -37,7 +37,7 @@ export function generateAttestationPDF(student: Etudiant, type: "inscription" | 
       doc.moveDown(0.5);
 
       // Reference number
-      const refNumber = `${today.getFullYear()}/CDL/${student.cne}`;
+      const refNumber = `${today.getFullYear()}/CDL/${student.code}`;
       doc.fontSize(12).font("Helvetica").text(refNumber, { align: "center" });
       doc.moveDown(1);
 
@@ -52,10 +52,10 @@ export function generateAttestationPDF(student: Etudiant, type: "inscription" | 
       const infoRows = [
         ["Nom", student.nomFr],
         ["Prénom", student.prenomFr],
-        ["CNIE", student.cne],
+        ["CNIE", student.code],
         ["Date de naissance", student.dateNaissance || "N/A"],
         ["Lieu Naissance", student.lieuNaissance || "N/A"],
-        ["Code National de l'Étudiant", student.cne],
+        ["Code National de l'Étudiant", student.code],
         ["Code d'Inscription", refNumber],
       ];
 
@@ -69,7 +69,7 @@ export function generateAttestationPDF(student: Etudiant, type: "inscription" | 
       doc.moveDown(0.5);
 
       // Enrollment information
-      const anneeLabel = student.annee || "1ère Année";
+      const anneeLabel = student.niveau || "1ère Année";
       doc.fontSize(11).font("Helvetica").text(
         `Inscrit(e) en ${anneeLabel} à l'Ecole Supérieure de Technologie d'Agadir.`,
         { align: "left" }
@@ -109,10 +109,10 @@ export function generateAttestationPDF(student: Etudiant, type: "inscription" | 
  * Generate filename for PDF attestation
  */
 export function generateAttestationPDFFilename(
-  student: Etudiant,
+  student: Inscrit,
   type: "inscription" | "scolarité"
 ): string {
   const typeLabel = type === "inscription" ? "Inscription" : "Scolarité";
   const timestamp = new Date().toISOString().split("T")[0];
-  return `Attestation_${typeLabel}_${student.cne}_${student.nomFr}_${timestamp}.pdf`;
+  return `Attestation_${typeLabel}_${student.code}_${student.nomFr}_${timestamp}.pdf`;
 }

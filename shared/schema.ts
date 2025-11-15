@@ -1,89 +1,95 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, boolean, timestamp, integer, serial } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, boolean, timestamp, integer, serial, real } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Etudiant (Student) Table
-export const etudiants = pgTable("etudiants", {
+// Table des inscrits (Registered Students)
+export const inscrits = pgTable("inscrits", {
   id: serial("id").primaryKey(),
-  cne: varchar("cne", { length: 50 }).notNull().unique(),
   
-  // French names
+  // Identifiants
+  code: varchar("code", { length: 50 }).notNull().unique(),
+  cin: varchar("cin", { length: 50 }),
+  
+  // Noms français
   nomFr: text("nom_fr").notNull(),
   prenomFr: text("prenom_fr").notNull(),
   
-  // Arabic names
+  // Noms arabes
   nomAr: text("nom_ar"),
   prenomAr: text("prenom_ar"),
   
-  // Identity
-  cin: varchar("cin", { length: 50 }),
-  genre: varchar("genre", { length: 20 }),
-  
-  // Birth information
+  // Informations personnelles
+  genre: varchar("genre", { length: 10 }),
   dateNaissance: text("date_naissance"),
   lieuNaissance: text("lieu_naissance"),
   
-  // Academic information
-  anneeInscription: varchar("annee_inscription", { length: 20 }).notNull(),
-  parcours: text("parcours").notNull(), // filière
-  annee: varchar("annee", { length: 50 }).notNull(), // e.g., "1ère année"
-  iteration: varchar("iteration", { length: 20 }),
-  
-  // Additional academic fields from Excel
+  // Informations Bac
   serieBac: text("serie_bac"),
-  moyenneBac: text("moyenne_bac"),
+  annee: integer("annee"),
+  typeBac: varchar("type_bac", { length: 100 }),
+  
+  // Localisation
+  region: text("region"),
+  province: text("province"),
+  commune: text("commune"),
+  
+  // Contact
+  telephone: varchar("telephone", { length: 50 }),
+  email: text("email"),
+  
+  // Notes et scores
+  score: text("score"),
   moyenneNationale: text("moyenne_nationale"),
   moyenneRegionale: text("moyenne_regionale"),
   
-  // Contact information
-  telephone: varchar("telephone", { length: 50 }),
-  email: text("email"),
-  adresse: text("adresse"),
-  
-  // Parent/Guardian information
-  nomPere: text("nom_pere"),
-  nomMere: text("nom_mere"),
-  telephoneParent: varchar("telephone_parent", { length: 50 }),
-  
-  // Retirement tracking
-  isRetired: boolean("is_retired").notNull().default(false),
-  retraitDate: timestamp("retrait_date"),
-  retraitMotif: text("retrait_motif"),
+  // Parcours universitaire
+  parcours: text("parcours").notNull(),
+  parcoursAbr: varchar("parcours_abr", { length: 20 }),
+  anneeUniversitaire: varchar("annee_universitaire", { length: 20 }),
+  niveau: varchar("niveau", { length: 50 }),
+  statut: text("statut"),
+  anneeInscription: integer("annee_inscription"),
   
   // Timestamps
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-// AttestationHistorique (Attestation History) Table
+// Table d'historique des attestations
 export const attestationHistorique = pgTable("attestation_historique", {
   id: serial("id").primaryKey(),
-  etudiantId: integer("etudiant_id").notNull().references(() => etudiants.id),
-  typeAttestation: varchar("type_attestation", { length: 50 }).notNull(), // "inscription" or "scolarité"
+  inscritId: integer("inscrit_id").notNull().references(() => inscrits.id),
+  typeAttestation: varchar("type_attestation", { length: 50 }).notNull(),
   dateGeneration: timestamp("date_generation").notNull().defaultNow(),
   generatedBy: text("generated_by").notNull(),
   downloadCount: integer("download_count").notNull().default(1),
 });
 
 // Relations
-export const etudiantsRelations = relations(etudiants, ({ many }) => ({
+export const inscritsRelations = relations(inscrits, ({ many }) => ({
   attestations: many(attestationHistorique),
 }));
 
 export const attestationHistoriqueRelations = relations(attestationHistorique, ({ one }) => ({
-  etudiant: one(etudiants, {
-    fields: [attestationHistorique.etudiantId],
-    references: [etudiants.id],
+  inscrit: one(inscrits, {
+    fields: [attestationHistorique.inscritId],
+    references: [inscrits.id],
   }),
 }));
 
-// Insert schemas (for validation)
-export const insertEtudiantSchema = createInsertSchema(etudiants).omit({
+// Schémas de validation
+export const insertInscritSchema = createInsertSchema(inscrits).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+});
+
+export const updateInscritSchema = insertInscritSchema.partial();
+
+export const retireInscritSchema = z.object({
+  retraitMotif: z.string().min(1, "Le motif de retrait est requis"),
 });
 
 export const insertAttestationHistoriqueSchema = createInsertSchema(attestationHistorique).omit({
@@ -91,38 +97,29 @@ export const insertAttestationHistoriqueSchema = createInsertSchema(attestationH
   dateGeneration: true,
 });
 
-// Update schema for students (allows partial updates)
-export const updateEtudiantSchema = insertEtudiantSchema.partial();
-
-// Retirement schema
-export const retireEtudiantSchema = z.object({
-  retraitMotif: z.string().min(1, "Le motif de retrait est requis"),
-});
-
-// Attestation generation schema
+// Schémas pour les opérations
 export const generateAttestationSchema = z.object({
   type: z.enum(["inscription", "scolarité"]),
 });
 
-// Batch attestation schema
 export const batchAttestationSchema = z.object({
   studentIds: z.array(z.number()).min(1, "Au moins un étudiant doit être sélectionné"),
   type: z.enum(["inscription", "scolarité"]),
 });
 
-// Export schema
 export const exportExcelSchema = z.object({
   filters: z.object({
     parcours: z.string().optional(),
-    annee: z.string().optional(),
+    niveau: z.string().optional(),
+    annee: z.number().optional(),
     search: z.string().optional(),
   }).optional(),
   columns: z.array(z.string()).min(1, "Au moins une colonne doit être sélectionnée"),
 });
 
-// TypeScript types
-export type Etudiant = typeof etudiants.$inferSelect;
-export type InsertEtudiant = z.infer<typeof insertEtudiantSchema>;
-export type UpdateEtudiant = z.infer<typeof updateEtudiantSchema>;
+// Types TypeScript
+export type Inscrit = typeof inscrits.$inferSelect;
+export type InsertInscrit = z.infer<typeof insertInscritSchema>;
+export type UpdateInscrit = z.infer<typeof updateInscritSchema>;
 export type AttestationHistorique = typeof attestationHistorique.$inferSelect;
 export type InsertAttestationHistorique = z.infer<typeof insertAttestationHistoriqueSchema>;

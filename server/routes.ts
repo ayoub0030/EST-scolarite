@@ -1,171 +1,67 @@
 import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import * as XLSX from "xlsx";
-import Docxtemplater from "docxtemplater";
-import PizZip from "pizzip";
-import archiver from "archiver";
 import { storage } from "./storage";
 import { 
-  insertEtudiantSchema, 
-  updateEtudiantSchema,
-  retireEtudiantSchema,
+  updateInscritSchema,
   generateAttestationSchema,
   batchAttestationSchema,
   exportExcelSchema,
-  type InsertEtudiant
 } from "@shared/schema";
-import fs from "fs";
-import path from "path";
 import { registerImportRoutes } from "./import";
 import { generateAttestationExcel, generateAttestationFilename } from "./attestation";
 import { generateAttestationPDF, generateAttestationPDFFilename } from "./attestation-pdf";
 import { generateAttestationDOCX, generateAttestationDOCXFilename } from "./attestation-docx";
+import archiver from "archiver";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  // Register the new Excel import endpoint
+  // Register the Excel import endpoint
   registerImportRoutes(app);
   
-  // ===== STUDENT MANAGEMENT =====
+  // ===== GESTION DES INSCRITS =====
   
-  // Helper function to extract student data from Excel row
-  // Expected columns: CNE, Nom Complet, CIN, Parcours, Année, Statut
-  function extractStudentFromRow(row: any): InsertEtudiant | null {
+  // Get all inscrits with filters
+  app.get("/api/inscrits", async (req, res) => {
     try {
-      // Helper to coerce values to strings
-      const toString = (val: any): string => {
-        if (val === undefined || val === null) return "";
-        return String(val).trim();
-      };
-
-      // Extract CNE (required)
-      const cne = toString(row.CNE || row.cne);
-      if (!cne) {
-        console.warn("Row skipped: missing CNE");
-        return null;
-      }
-
-      // Extract "Nom Complet" and split into nomFr and prenomFr
-      const fullName = toString(row["Nom Complet"] || row["Nom complet"] || row["NOM COMPLET"]);
-      if (!fullName) {
-        console.warn(`Row skipped (CNE: ${cne}): missing Nom Complet`);
-        return null;
-      }
-
-      // Split full name: first word is last name, rest is first name
-      const nameParts = fullName.split(/\s+/).filter(p => p.length > 0);
-      if (nameParts.length === 0) {
-        console.warn(`Row skipped (CNE: ${cne}): Nom Complet is empty after split`);
-        return null;
-      }
-
-      const nomFr = nameParts[0];
-      const prenomFr = nameParts.length > 1 ? nameParts.slice(1).join(" ") : " "; // Ensure prenomFr is not empty
-
-      // Extract CIN (optional)
-      const cin = toString(row.CIN || row.cin);
-
-      // Extract Parcours (required)
-      const parcours = toString(row.Parcours || row.parcours || row["Filière"] || row.filiere);
-      if (!parcours) {
-        console.warn(`Row skipped (CNE: ${cne}): missing Parcours`);
-        return null;
-      }
-
-      // Extract Année (required)
-      const annee = toString(row.Année || row.annee || row["Année d'étude"] || row["Niveau"]);
-      if (!annee) {
-        console.warn(`Row skipped (CNE: ${cne}): missing Année`);
-        return null;
-      }
-
-      // Use current year for inscription year if not provided
-      const anneeInscription = new Date().getFullYear().toString();
-
-      // Extract Statut and check for retirement
-      const statut = toString(row.Statut || row.statut);
-      const isRetired = /retir/i.test(statut);
-
-      // Build student object with only the provided columns
-      const studentData: InsertEtudiant = {
-        cne,
-        nomFr,
-        prenomFr,
-        cin: cin || undefined,
-        anneeInscription,
-        parcours,
-        annee,
-        isRetired: isRetired || undefined,
-        // Optional fields (not in Excel but required by schema)
-        nomAr: undefined,
-        prenomAr: undefined,
-        genre: undefined,
-        dateNaissance: undefined,
-        lieuNaissance: undefined,
-        iteration: undefined,
-        serieBac: undefined,
-        moyenneBac: undefined,
-        moyenneNationale: undefined,
-        moyenneRegionale: undefined,
-        telephone: undefined,
-        email: undefined,
-        adresse: undefined,
-        nomPere: undefined,
-        nomMere: undefined,
-        telephoneParent: undefined,
-      };
-
-      console.log(`Row extracted (CNE: ${cne}): nomFr="${nomFr}", prenomFr="${prenomFr}", parcours="${parcours}", annee="${annee}"`);
-      return studentData;
-    } catch (error) {
-      console.error("Error extracting student data:", error);
-      return null;
-    }
-  }
-
-  // Old import routes removed - use the new /api/students/exl endpoint from import.ts instead
-
-  // Get all students (active only by default) with filters
-  app.get("/api/students", async (req, res) => {
-    try {
-      const { parcours, annee, search } = req.query;
+      const { parcours, niveau, annee, search } = req.query;
       
-      const students = await storage.getStudents({
+      const inscrits = await storage.getInscrits({
         parcours: parcours as string,
-        annee: annee as string,
+        niveau: niveau as string,
+        annee: annee ? parseInt(annee as string) : undefined,
         search: search as string,
-        isRetired: false,
       });
       
-      res.json(students);
+      res.json(inscrits);
     } catch (error) {
-      console.error("Error fetching students:", error);
-      res.status(500).json({ error: "Failed to fetch students" });
+      console.error("Error fetching inscrits:", error);
+      res.status(500).json({ error: "Failed to fetch inscrits" });
     }
   });
 
-  // Get student by ID
-  app.get("/api/students/:id", async (req, res) => {
+  // Get inscrit by ID
+  app.get("/api/inscrits/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const student = await storage.getStudentById(id);
+      const inscrit = await storage.getInscritById(id);
       
-      if (!student) {
-        return res.status(404).json({ error: "Student not found" });
+      if (!inscrit) {
+        return res.status(404).json({ error: "Inscrit not found" });
       }
       
-      res.json(student);
+      res.json(inscrit);
     } catch (error) {
-      console.error("Error fetching student:", error);
-      res.status(500).json({ error: "Failed to fetch student" });
+      console.error("Error fetching inscrit:", error);
+      res.status(500).json({ error: "Failed to fetch inscrit" });
     }
   });
 
-  // Get attestations for a student
-  app.get("/api/students/:id/attestations", async (req, res) => {
+  // Get attestations for an inscrit
+  app.get("/api/inscrits/:id/attestations", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const attestations = await storage.getAttestationsByStudent(id);
+      const attestations = await storage.getAttestationsByInscrit(id);
       res.json(attestations);
     } catch (error) {
       console.error("Error fetching attestations:", error);
@@ -173,114 +69,161 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Update student
-  app.put("/api/students/:id", async (req, res) => {
+  // Update inscrit
+  app.put("/api/inscrits/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const validated = updateEtudiantSchema.parse(req.body);
+      const validated = updateInscritSchema.parse(req.body);
       
-      const updated = await storage.updateStudent(id, validated);
+      const updated = await storage.updateInscrit(id, validated);
       
       if (!updated) {
-        return res.status(404).json({ error: "Student not found" });
+        return res.status(404).json({ error: "Inscrit not found" });
       }
       
       res.json(updated);
     } catch (error: any) {
-      console.error("Error updating student:", error);
-      res.status(400).json({ error: error.message || "Failed to update student" });
+      console.error("Error updating inscrit:", error);
+      res.status(400).json({ error: error.message || "Failed to update inscrit" });
     }
   });
 
-  // Retire student
-  app.post("/api/students/:id/retire", async (req, res) => {
+  // Delete inscrit
+  app.delete("/api/inscrits/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const { retraitMotif } = retireEtudiantSchema.parse(req.body);
-      
-      const retired = await storage.retireStudent(id, retraitMotif);
-      
-      if (!retired) {
-        return res.status(404).json({ error: "Student not found" });
-      }
-      
-      res.json(retired);
+      await storage.deleteInscrit(id);
+      res.json({ success: true });
     } catch (error: any) {
-      console.error("Error retiring student:", error);
-      res.status(400).json({ error: error.message || "Failed to retire student" });
+      console.error("Error deleting inscrit:", error);
+      res.status(400).json({ error: error.message || "Failed to delete inscrit" });
     }
   });
 
-  // Get retired students
-  app.get("/api/retraits", async (req, res) => {
+  // Get statistics
+  app.get("/api/stats", async (req, res) => {
     try {
-      const students = await storage.getStudents({ isRetired: true });
-      res.json(students);
+      const stats = await storage.getStats();
+      res.json(stats);
     } catch (error) {
-      console.error("Error fetching retired students:", error);
-      res.status(500).json({ error: "Failed to fetch retired students" });
+      console.error("Error fetching stats:", error);
+      res.status(500).json({ error: "Failed to fetch stats" });
     }
   });
 
-  // Export retired students to Excel
-  app.post("/api/retraits/export", async (req, res) => {
-    try {
-      const students = await storage.getStudents({ isRetired: true });
-      
-      const data = students.map(s => ({
-        CNE: s.cne,
-        "Nom Complet": `${s.nomFr} ${s.prenomFr}`,
-        "Filière": s.parcours,
-        "Date de Retrait": s.retraitDate ? new Date(s.retraitDate).toLocaleDateString("fr-FR") : "",
-        "Motif": s.retraitMotif || "",
-      }));
+  // ===== GÉNÉRATION D'ATTESTATIONS =====
 
-      const worksheet = XLSX.utils.json_to_sheet(data);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Étudiants Retirés");
-      
-      const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
-      
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", "attachment; filename=etudiants_retires.xlsx");
-      res.send(buffer);
-    } catch (error) {
-      console.error("Error exporting retired students:", error);
-      res.status(500).json({ error: "Failed to export" });
-    }
-  });
-
-  // ===== ATTESTATION GENERATION =====
-
-  // Generate attestation for single student
-  app.post("/api/students/:id/generate-attestation", async (req, res) => {
+  // Generate attestation Excel for single inscrit
+  app.post("/api/inscrits/:id/attestation", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const { type } = generateAttestationSchema.parse(req.body);
-      
-      const student = await storage.getStudentById(id);
-      if (!student) {
-        return res.status(404).json({ error: "Student not found" });
+      const { type } = req.body as { type: "inscription" | "scolarité" };
+
+      if (!type || !["inscription", "scolarité"].includes(type)) {
+        return res.status(400).json({ error: "Invalid attestation type" });
       }
 
-      // Generate simple text content (in production, use proper DOCX template)
-      const content = generateAttestationContent(student, type);
+      const inscrit = await storage.getInscritById(id);
+      if (!inscrit) {
+        return res.status(404).json({ error: "Inscrit not found" });
+      }
+
+      console.log(`📄 Generating ${type} attestation (Excel) for inscrit: ${inscrit.code}`);
+
+      const buffer = generateAttestationExcel(inscrit, type);
+      const filename = generateAttestationFilename(inscrit, type);
+
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
       
-      // Save attestation record
       await storage.createAttestation({
-        etudiantId: id,
+        inscritId: id,
         typeAttestation: type,
         generatedBy: "Administrateur",
         downloadCount: 1,
       });
 
-      // Return as text file for now (in production, generate proper DOCX)
-      res.setHeader("Content-Type", "text/plain; charset=utf-8");
-      res.setHeader("Content-Disposition", `attachment; filename=attestation_${type}_${student.cne}.txt`);
-      res.send(content);
+      console.log(`✓ Excel attestation generated: ${filename}`);
+      res.send(buffer);
     } catch (error: any) {
-      console.error("Error generating attestation:", error);
-      res.status(400).json({ error: error.message || "Failed to generate attestation" });
+      console.error("Error generating Excel attestation:", error);
+      res.status(500).json({ error: error.message || "Failed to generate attestation" });
+    }
+  });
+
+  // Generate attestation PDF for single inscrit
+  app.post("/api/inscrits/:id/attestation-pdf", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { type } = req.body as { type: "inscription" | "scolarité" };
+
+      if (!type || !["inscription", "scolarité"].includes(type)) {
+        return res.status(400).json({ error: "Invalid attestation type" });
+      }
+
+      const inscrit = await storage.getInscritById(id);
+      if (!inscrit) {
+        return res.status(404).json({ error: "Inscrit not found" });
+      }
+
+      console.log(`📄 Generating ${type} attestation (PDF) for inscrit: ${inscrit.code}`);
+
+      const buffer = await generateAttestationPDF(inscrit, type);
+      const filename = generateAttestationPDFFilename(inscrit, type);
+
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      
+      await storage.createAttestation({
+        inscritId: id,
+        typeAttestation: type,
+        generatedBy: "Administrateur",
+        downloadCount: 1,
+      });
+
+      console.log(`✓ PDF attestation generated: ${filename}`);
+      res.send(buffer);
+    } catch (error: any) {
+      console.error("Error generating PDF attestation:", error);
+      res.status(500).json({ error: error.message || "Failed to generate PDF attestation" });
+    }
+  });
+
+  // Generate attestation Word for single inscrit
+  app.post("/api/inscrits/:id/attestation-docx", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { type } = req.body as { type: "inscription" | "scolarité" };
+
+      if (!type || !["inscription", "scolarité"].includes(type)) {
+        return res.status(400).json({ error: "Invalid attestation type" });
+      }
+
+      const inscrit = await storage.getInscritById(id);
+      if (!inscrit) {
+        return res.status(404).json({ error: "Inscrit not found" });
+      }
+
+      console.log(`📄 Generating ${type} attestation (Word) for inscrit: ${inscrit.code}`);
+
+      const buffer = await generateAttestationDOCX(inscrit, type);
+      const filename = generateAttestationDOCXFilename(inscrit, type);
+
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      
+      await storage.createAttestation({
+        inscritId: id,
+        typeAttestation: type,
+        generatedBy: "Administrateur",
+        downloadCount: 1,
+      });
+
+      console.log(`✓ Word attestation generated: ${filename}`);
+      res.send(buffer);
+    } catch (error: any) {
+      console.error("Error generating Word attestation:", error);
+      res.status(500).json({ error: error.message || "Failed to generate Word attestation" });
     }
   });
 
@@ -290,7 +233,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { studentIds, type, format = "pdf" } = req.body as { 
         studentIds: number[]; 
         type: "inscription" | "scolarité";
-        format?: "pdf" | "docx";
+        format?: "pdf" | "docx" | "excel";
       };
       
       const archive = archiver("zip", { zlib: { level: 9 } });
@@ -302,30 +245,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       let generatedCount = 0;
       for (const studentId of studentIds) {
-        const student = await storage.getStudentById(studentId);
-        if (student) {
+        const inscrit = await storage.getInscritById(studentId);
+        if (inscrit) {
           let buffer: Buffer;
           let filename: string;
           
           if (format === "pdf") {
-            // Generate PDF
-            buffer = await generateAttestationPDF(student, type);
-            filename = generateAttestationPDFFilename(student, type);
+            buffer = await generateAttestationPDF(inscrit, type);
+            filename = generateAttestationPDFFilename(inscrit, type);
           } else if (format === "docx") {
-            // Generate DOCX
-            buffer = await generateAttestationDOCX(student, type);
-            filename = generateAttestationDOCXFilename(student, type);
+            buffer = await generateAttestationDOCX(inscrit, type);
+            filename = generateAttestationDOCXFilename(inscrit, type);
           } else {
-            // Fallback to Excel
-            buffer = generateAttestationExcel(student, type);
-            filename = generateAttestationFilename(student, type);
+            buffer = generateAttestationExcel(inscrit, type);
+            filename = generateAttestationFilename(inscrit, type);
           }
           
           archive.append(buffer, { name: filename });
           
-          // Save attestation record
           await storage.createAttestation({
-            etudiantId: studentId,
+            inscritId: studentId,
             typeAttestation: type,
             generatedBy: "Administrateur",
             downloadCount: 1,
@@ -335,7 +274,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       if (generatedCount === 0) {
-        res.status(404).json({ error: "No valid students found for the provided IDs" });
+        res.status(404).json({ error: "No valid students found" });
         return;
       }
 
@@ -346,36 +285,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // ===== CUSTOM EXPORT =====
+  // ===== EXPORT EXCEL =====
 
   app.post("/api/export/excel", async (req, res) => {
     try {
       const { filters, columns } = exportExcelSchema.parse(req.body);
       
-      const students = await storage.getStudents({
+      const inscrits = await storage.getInscrits({
         parcours: filters?.parcours,
+        niveau: filters?.niveau,
         annee: filters?.annee,
         search: filters?.search,
-        isRetired: false,
       });
 
-      // Map students to selected columns
-      const data = students.map(student => {
+      const data = inscrits.map(inscrit => {
         const row: any = {};
         columns.forEach(col => {
-          row[getColumnLabel(col)] = (student as any)[col] || "";
+          row[getColumnLabel(col)] = (inscrit as any)[col] || "";
         });
         return row;
       });
 
       const worksheet = XLSX.utils.json_to_sheet(data);
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Étudiants");
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Inscrits");
       
       const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
       
       res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", "attachment; filename=export_etudiants.xlsx");
+      res.setHeader("Content-Disposition", "attachment; filename=export_inscrits.xlsx");
       res.send(buffer);
     } catch (error: any) {
       console.error("Error exporting to Excel:", error);
@@ -383,179 +321,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Generate attestation Excel file for a student
-  app.post("/api/students/:id/attestation", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const { type } = req.body as { type: "inscription" | "scolarité" };
-
-      // Validate type
-      if (!type || !["inscription", "scolarité"].includes(type)) {
-        return res.status(400).json({ error: "Invalid attestation type. Must be 'inscription' or 'scolarité'" });
-      }
-
-      // Get student
-      const student = await storage.getStudentById(id);
-      if (!student) {
-        return res.status(404).json({ error: "Student not found" });
-      }
-
-      console.log(`📄 Generating ${type} attestation (Excel) for student: ${student.cne}`);
-
-      // Generate Excel attestation
-      const buffer = generateAttestationExcel(student, type);
-      const filename = generateAttestationFilename(student, type);
-
-      // Set response headers
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-      
-      console.log(`✓ Excel attestation generated: ${filename}`);
-      res.send(buffer);
-    } catch (error: any) {
-      console.error("Error generating Excel attestation:", error);
-      res.status(500).json({ error: error.message || "Failed to generate attestation" });
-    }
-  });
-
-  // Generate attestation PDF file for a student
-  app.post("/api/students/:id/attestation-pdf", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const { type } = req.body as { type: "inscription" | "scolarité" };
-
-      // Validate type
-      if (!type || !["inscription", "scolarité"].includes(type)) {
-        return res.status(400).json({ error: "Invalid attestation type. Must be 'inscription' or 'scolarité'" });
-      }
-
-      // Get student
-      const student = await storage.getStudentById(id);
-      if (!student) {
-        return res.status(404).json({ error: "Student not found" });
-      }
-
-      console.log(`📄 Generating ${type} attestation (PDF) for student: ${student.cne}`);
-
-      // Generate PDF attestation
-      const buffer = await generateAttestationPDF(student, type);
-      const filename = generateAttestationPDFFilename(student, type);
-
-      // Set response headers
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-      
-      console.log(`✓ PDF attestation generated: ${filename}`);
-      res.send(buffer);
-    } catch (error: any) {
-      console.error("Error generating PDF attestation:", error);
-      res.status(500).json({ error: error.message || "Failed to generate PDF attestation" });
-    }
-  });
-
-  // Generate attestation Word file for a student
-  app.post("/api/students/:id/attestation-docx", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const { type } = req.body as { type: "inscription" | "scolarité" };
-
-      // Validate type
-      if (!type || !["inscription", "scolarité"].includes(type)) {
-        return res.status(400).json({ error: "Invalid attestation type. Must be 'inscription' or 'scolarité'" });
-      }
-
-      // Get student
-      const student = await storage.getStudentById(id);
-      if (!student) {
-        return res.status(404).json({ error: "Student not found" });
-      }
-
-      console.log(`📄 Generating ${type} attestation (Word) for student: ${student.cne}`);
-
-      // Generate DOCX attestation (async function)
-      const buffer = await generateAttestationDOCX(student, type);
-      const filename = generateAttestationDOCXFilename(student, type);
-
-      // Set response headers
-      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-      
-      console.log(`✓ Word attestation generated: ${filename}`);
-      res.send(buffer);
-    } catch (error: any) {
-      console.error("Error generating Word attestation:", error);
-      res.status(500).json({ error: error.message || "Failed to generate Word attestation" });
-    }
-  });
-
   const httpServer = createServer(app);
   return httpServer;
-}
-
-// Helper function to generate simple attestation content as plain text
-// In production, this would use proper DOCX templates with docxtemplater
-function generateAttestationContent(student: any, type: string): string {
-  const title = type === "inscription" 
-    ? "ATTESTATION D'INSCRIPTION" 
-    : "ATTESTATION DE SCOLARITÉ";
-  
-  // Generate simple text content
-  // This is a placeholder - in production, use proper DOCX template
-  const content = `${title}
-
-École Supérieure de Technologie (EST)
-
-Le Directeur de l'École Supérieure de Technologie certifie que :
-
-Nom et Prénom : ${student.nomFr} ${student.prenomFr}
-CNE : ${student.cne}
-CIN : ${student.cin || "N/A"}
-Date de Naissance : ${student.dateNaissance || "N/A"}
-Lieu de Naissance : ${student.lieuNaissance || "N/A"}
-
-Est régulièrement inscrit(e) pour l'année universitaire ${student.anneeInscription}
-Filière : ${student.parcours}
-Niveau : ${student.annee}
-
-Cette attestation est délivrée à l'intéressé(e) pour servir et valoir ce que de droit.
-
-Fait à [Ville], le ${new Date().toLocaleDateString("fr-FR")}
-
-Le Directeur
-[Signature]
-`;
-  
-  // Return as simple text file content
-  // In production, generate proper DOCX using PizZip and Docxtemplater
-  return content;
 }
 
 // Helper function to get column labels
 function getColumnLabel(columnId: string): string {
   const labels: Record<string, string> = {
-    cne: "CNE",
+    code: "Code",
+    cin: "CIN",
     nomFr: "Nom (FR)",
     prenomFr: "Prénom (FR)",
     nomAr: "Nom (AR)",
     prenomAr: "Prénom (AR)",
-    cin: "CIN",
     genre: "Genre",
     dateNaissance: "Date de Naissance",
     lieuNaissance: "Lieu de Naissance",
-    anneeInscription: "Année d'Inscription",
-    parcours: "Parcours",
-    annee: "Année",
-    iteration: "Itération",
     serieBac: "Série Bac",
-    moyenneBac: "Moyenne Bac",
-    moyenneNationale: "Moyenne Nationale",
-    moyenneRegionale: "Moyenne Régionale",
+    annee: "Année Bac",
+    typeBac: "Type Bac",
+    region: "Région",
+    province: "Province",
+    commune: "Commune",
     telephone: "Téléphone",
     email: "Email",
-    adresse: "Adresse",
-    nomPere: "Nom du Père",
-    nomMere: "Nom de la Mère",
-    telephoneParent: "Téléphone Parent",
+    score: "Score",
+    moyenneNationale: "Moyenne Nationale",
+    moyenneRegionale: "Moyenne Régionale",
+    parcours: "Parcours",
+    parcoursAbr: "Parcours (Abrégé)",
+    anneeUniversitaire: "Année Universitaire",
+    niveau: "Niveau",
+    statut: "Statut",
+    anneeInscription: "Année d'Inscription",
   };
   return labels[columnId] || columnId;
 }

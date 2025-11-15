@@ -1,10 +1,9 @@
-// Referenced from blueprint:javascript_database - updated for school management system
 import { 
-  etudiants, 
+  inscrits, 
   attestationHistorique,
-  type Etudiant, 
-  type InsertEtudiant,
-  type UpdateEtudiant,
+  type Inscrit, 
+  type InsertInscrit,
+  type UpdateInscrit,
   type AttestationHistorique,
   type InsertAttestationHistorique
 } from "@shared/schema";
@@ -12,108 +11,117 @@ import { db } from "./db";
 import { eq, and, or, like, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
-  // Student operations
-  getStudents(filters?: {
+  // Opérations sur les inscrits
+  getInscrits(filters?: {
     parcours?: string;
-    annee?: string;
+    niveau?: string;
+    annee?: number;
     search?: string;
-    isRetired?: boolean;
-  }): Promise<Etudiant[]>;
-  getStudentById(id: number): Promise<Etudiant | undefined>;
-  getStudentByCNE(cne: string): Promise<Etudiant | undefined>;
-  createStudent(student: InsertEtudiant): Promise<Etudiant>;
-  updateStudent(id: number, student: UpdateEtudiant): Promise<Etudiant | undefined>;
-  retireStudent(id: number, motif: string): Promise<Etudiant | undefined>;
+  }): Promise<Inscrit[]>;
+  getInscritById(id: number): Promise<Inscrit | undefined>;
+  getInscritByCode(code: string): Promise<Inscrit | undefined>;
+  createInscrit(inscrit: InsertInscrit): Promise<Inscrit>;
+  updateInscrit(id: number, inscrit: UpdateInscrit): Promise<Inscrit | undefined>;
+  deleteInscrit(id: number): Promise<boolean>;
   
-  // Attestation operations
+  // Opérations sur les attestations
   createAttestation(attestation: InsertAttestationHistorique): Promise<AttestationHistorique>;
-  getAttestationsByStudent(studentId: number): Promise<AttestationHistorique[]>;
+  getAttestationsByInscrit(inscritId: number): Promise<AttestationHistorique[]>;
+  
+  // Statistiques
+  getStats(): Promise<{
+    total: number;
+    parParcours: { parcours: string; count: number }[];
+    parNiveau: { niveau: string; count: number }[];
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
-  async getStudents(filters?: {
+  async getInscrits(filters?: {
     parcours?: string;
-    annee?: string;
+    niveau?: string;
+    annee?: number;
     search?: string;
-    isRetired?: boolean;
-  }): Promise<Etudiant[]> {
+  }): Promise<Inscrit[]> {
     const conditions = [];
     
-    // Default to active students only
-    conditions.push(eq(etudiants.isRetired, filters?.isRetired ?? false));
-    
     if (filters?.parcours) {
-      conditions.push(eq(etudiants.parcours, filters.parcours));
+      conditions.push(eq(inscrits.parcours, filters.parcours));
+    }
+    
+    if (filters?.niveau) {
+      conditions.push(eq(inscrits.niveau, filters.niveau));
     }
     
     if (filters?.annee) {
-      conditions.push(eq(etudiants.annee, filters.annee));
+      conditions.push(eq(inscrits.annee, filters.annee));
     }
     
     if (filters?.search) {
       const searchPattern = `%${filters.search}%`;
       conditions.push(
         or(
-          like(etudiants.cne, searchPattern),
-          like(etudiants.nomFr, searchPattern),
-          like(etudiants.prenomFr, searchPattern),
-          like(etudiants.cin, searchPattern)
+          like(inscrits.code, searchPattern),
+          like(inscrits.nomFr, searchPattern),
+          like(inscrits.prenomFr, searchPattern),
+          like(inscrits.cin, searchPattern),
+          like(inscrits.email, searchPattern)
         )!
       );
     }
     
+    if (conditions.length === 0) {
+      return await db
+        .select()
+        .from(inscrits)
+        .orderBy(inscrits.nomFr, inscrits.prenomFr);
+    }
+    
     return await db
       .select()
-      .from(etudiants)
+      .from(inscrits)
       .where(and(...conditions))
-      .orderBy(etudiants.nomFr, etudiants.prenomFr);
+      .orderBy(inscrits.nomFr, inscrits.prenomFr);
   }
 
-  async getStudentById(id: number): Promise<Etudiant | undefined> {
-    const [student] = await db
+  async getInscritById(id: number): Promise<Inscrit | undefined> {
+    const [inscrit] = await db
       .select()
-      .from(etudiants)
-      .where(eq(etudiants.id, id));
-    return student || undefined;
+      .from(inscrits)
+      .where(eq(inscrits.id, id));
+    return inscrit || undefined;
   }
 
-  async getStudentByCNE(cne: string): Promise<Etudiant | undefined> {
-    const [student] = await db
+  async getInscritByCode(code: string): Promise<Inscrit | undefined> {
+    const [inscrit] = await db
       .select()
-      .from(etudiants)
-      .where(eq(etudiants.cne, cne));
-    return student || undefined;
+      .from(inscrits)
+      .where(eq(inscrits.code, code));
+    return inscrit || undefined;
   }
 
-  async createStudent(insertStudent: InsertEtudiant): Promise<Etudiant> {
-    const [student] = await db
-      .insert(etudiants)
-      .values(insertStudent)
+  async createInscrit(insertInscrit: InsertInscrit): Promise<Inscrit> {
+    const [inscrit] = await db
+      .insert(inscrits)
+      .values(insertInscrit)
       .returning();
-    return student;
+    return inscrit;
   }
 
-  async updateStudent(id: number, updateData: UpdateEtudiant): Promise<Etudiant | undefined> {
-    const [student] = await db
-      .update(etudiants)
+  async updateInscrit(id: number, updateData: UpdateInscrit): Promise<Inscrit | undefined> {
+    const [inscrit] = await db
+      .update(inscrits)
       .set({ ...updateData, updatedAt: new Date() })
-      .where(eq(etudiants.id, id))
+      .where(eq(inscrits.id, id))
       .returning();
-    return student || undefined;
+    return inscrit || undefined;
   }
 
-  async retireStudent(id: number, motif: string): Promise<Etudiant | undefined> {
-    const [student] = await db
-      .update(etudiants)
-      .set({
-        isRetired: true,
-        retraitDate: new Date(),
-        retraitMotif: motif,
-        updatedAt: new Date(),
-      })
-      .where(eq(etudiants.id, id))
-      .returning();
-    return student || undefined;
+  async deleteInscrit(id: number): Promise<boolean> {
+    const result = await db
+      .delete(inscrits)
+      .where(eq(inscrits.id, id));
+    return true;
   }
 
   async createAttestation(attestation: InsertAttestationHistorique): Promise<AttestationHistorique> {
@@ -124,12 +132,43 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getAttestationsByStudent(studentId: number): Promise<AttestationHistorique[]> {
+  async getAttestationsByInscrit(inscritId: number): Promise<AttestationHistorique[]> {
     return await db
       .select()
       .from(attestationHistorique)
-      .where(eq(attestationHistorique.etudiantId, studentId))
+      .where(eq(attestationHistorique.inscritId, inscritId))
       .orderBy(desc(attestationHistorique.dateGeneration));
+  }
+
+  async getStats(): Promise<{
+    total: number;
+    parParcours: { parcours: string; count: number }[];
+    parNiveau: { niveau: string; count: number }[];
+  }> {
+    const total = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(inscrits)
+      .then(rows => Number(rows[0].count));
+
+    const parParcours = await db
+      .select({
+        parcours: inscrits.parcours,
+        count: sql<number>`count(*)`,
+      })
+      .from(inscrits)
+      .groupBy(inscrits.parcours)
+      .then(rows => rows.map(r => ({ parcours: r.parcours, count: Number(r.count) })));
+
+    const parNiveau = await db
+      .select({
+        niveau: inscrits.niveau,
+        count: sql<number>`count(*)`,
+      })
+      .from(inscrits)
+      .groupBy(inscrits.niveau)
+      .then(rows => rows.map(r => ({ niveau: r.niveau || "Non spécifié", count: Number(r.count) })));
+
+    return { total, parParcours, parNiveau };
   }
 }
 

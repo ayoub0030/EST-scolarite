@@ -8,7 +8,7 @@ import { useState } from "react";
 import { RetireStudentDialog } from "@/components/RetireStudentDialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { Etudiant, AttestationHistorique } from "@shared/schema";
+import type { Inscrit, AttestationHistorique } from "@shared/schema";
 
 export default function StudentDetail() {
   const [, params] = useRoute("/students/:id");
@@ -17,13 +17,13 @@ export default function StudentDetail() {
   const [generating, setGenerating] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const { data: student, isLoading } = useQuery<Etudiant>({
-    queryKey: [`/api/students/${studentId}`],
+  const { data: student, isLoading } = useQuery<Inscrit>({
+    queryKey: [`/api/inscrits/${studentId}`],
     enabled: !!studentId,
   });
 
   const { data: attestations = [] } = useQuery<AttestationHistorique[]>({
-    queryKey: [`/api/students/${studentId}/attestations`],
+    queryKey: [`/api/inscrits/${studentId}/attestations`],
     enabled: !!studentId,
   });
 
@@ -34,7 +34,7 @@ export default function StudentDetail() {
     try {
       console.log(`📄 Generating ${type} attestation (Excel) for student ${studentId}`);
       
-      const response = await fetch(`/api/students/${studentId}/attestation`, {
+      const response = await fetch(`/api/inscrits/${studentId}/attestation`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type }),
@@ -88,7 +88,7 @@ export default function StudentDetail() {
     try {
       console.log(`📄 Generating ${type} attestation (PDF) for student ${studentId}`);
       
-      const response = await fetch(`/api/students/${studentId}/attestation-pdf`, {
+      const response = await fetch(`/api/inscrits/${studentId}/attestation-pdf`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type }),
@@ -142,7 +142,7 @@ export default function StudentDetail() {
     try {
       console.log(`📄 Generating ${type} attestation (Word) for student ${studentId}`);
       
-      const response = await fetch(`/api/students/${studentId}/attestation-docx`, {
+      const response = await fetch(`/api/inscrits/${studentId}/attestation-docx`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type }),
@@ -236,7 +236,7 @@ export default function StudentDetail() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <InfoField label="CNE" value={student.cne} mono />
+                  <InfoField label="CNE" value={student.code} mono />
                   <InfoField label="CIN" value={student.cin || "-"} mono />
                   <InfoField label="Nom (FR)" value={`${student.nomFr} ${student.prenomFr}`} />
                   <InfoField 
@@ -262,7 +262,7 @@ export default function StudentDetail() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <InfoField label="Année d'Inscription" value={student.anneeInscription} />
                   <InfoField label="Parcours/Filière" value={student.parcours} />
-                  <InfoField label="Année" value={student.annee} />
+                  <InfoField label="Année" value={student.niveau} />
                   <InfoField label="Itération" value={student.iteration || "-"} />
                 </div>
               </CardContent>

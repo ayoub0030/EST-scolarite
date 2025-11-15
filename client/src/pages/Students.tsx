@@ -10,36 +10,36 @@ import { EditStudentDialog } from "@/components/EditStudentDialog";
 import { RetireStudentDialog } from "@/components/RetireStudentDialog";
 import { Upload, Search, Eye, Edit, UserX, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Etudiant } from "@shared/schema";
+import type { Inscrit } from "@shared/schema";
 
 export default function Students() {
   const [importOpen, setImportOpen] = useState(false);
-  const [editStudent, setEditStudent] = useState<Etudiant | null>(null);
-  const [retireStudent, setRetireStudent] = useState<Etudiant | null>(null);
+  const [editStudent, setEditStudent] = useState<Inscrit | null>(null);
+  const [retireStudent, setRetireStudent] = useState<Inscrit | null>(null);
   
   // Filters
   const [parcours, setParcours] = useState<string>("");
-  const [annee, setAnnee] = useState<string>("");
+  const [niveau, setNiveau] = useState<string>("");
   const [search, setSearch] = useState<string>("");
 
   // Build query params
   const queryParams = new URLSearchParams();
   if (parcours) queryParams.append("parcours", parcours);
-  if (annee) queryParams.append("annee", annee);
+  if (niveau) queryParams.append("niveau", niveau);
   if (search) queryParams.append("search", search);
   const queryString = queryParams.toString();
 
-  const { data: students = [], isLoading } = useQuery<Etudiant[]>({
-    queryKey: ["/api/students", queryString],
+  const { data: students = [], isLoading } = useQuery<Inscrit[]>({
+    queryKey: ["/api/inscrits", queryString],
   });
 
   // Extract unique values for filters
-  const uniqueParcours = [...new Set(students.map(s => s.parcours))].sort();
-  const uniqueAnnees = [...new Set(students.map(s => s.annee))].sort();
+  const uniqueParcours = Array.from(new Set(students.map(s => s.parcours))).sort();
+  const uniqueNiveaux = Array.from(new Set(students.map(s => s.niveau))).filter(a => a).sort();
 
   const clearFilters = () => {
     setParcours("");
-    setAnnee("");
+    setNiveau("");
     setSearch("");
   };
 
@@ -93,22 +93,22 @@ export default function Students() {
 
             <div className="w-[200px]">
               <label className="block text-sm font-medium text-foreground mb-2">
-                Année
+                Niveau
               </label>
-              <Select value={annee || "all"} onValueChange={(value) => setAnnee(value === "all" ? "" : value)}>
-                <SelectTrigger data-testid="select-annee">
-                  <SelectValue placeholder="Toutes" />
+              <Select value={niveau || "all"} onValueChange={(value) => setNiveau(value === "all" ? "" : value)}>
+                <SelectTrigger data-testid="select-niveau">
+                  <SelectValue placeholder="Tous" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Toutes</SelectItem>
-                  {uniqueAnnees.map(a => (
-                    <SelectItem key={a} value={a}>{a}</SelectItem>
+                  <SelectItem value="all">Tous</SelectItem>
+                  {uniqueNiveaux.map(n => (
+                    <SelectItem key={n} value={n}>{n}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            {(parcours || annee || search) && (
+            {(parcours || niveau || search) && (
               <Button 
                 variant="outline" 
                 onClick={clearFilters}
@@ -182,7 +182,7 @@ export default function Students() {
                       data-testid={`row-student-${student.id}`}
                     >
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="font-mono text-sm text-foreground">{student.cne}</span>
+                        <span className="font-mono text-sm text-foreground">{student.code}</span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="text-sm font-medium text-foreground">
@@ -201,7 +201,7 @@ export default function Students() {
                         {student.parcours}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                        {student.annee}
+                        {student.niveau}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100">

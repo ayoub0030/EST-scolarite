@@ -66,11 +66,11 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
         reader.readAsDataURL(file);
       });
 
-      console.log(`📤 Sending to /api/students/exl...`);
+      console.log(`📤 Sending to /api/inscrits/exl...`);
       console.log(`   File: ${file.name}, Base64 length: ${base64.length}`);
 
       // Send to backend
-      const response = await fetch("/api/students/exl", {
+      const response = await fetch("/api/inscrits/exl", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -98,7 +98,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
       console.log("Full result:", result);
 
       setUploadResult(result);
-      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/inscrits"], exact: false });
 
       // Show results
       let description = `${result.success} étudiants importés avec succès`;
@@ -116,7 +116,7 @@ export function ImportDialog({ open, onOpenChange }: ImportDialogProps) {
         variant: result.errors === 0 ? "default" : "destructive",
       });
 
-      // Auto-close on success
+      // Auto-close on 
       if (result.errors === 0 && result.success > 0) {
         setTimeout(() => {
           onOpenChange(false);

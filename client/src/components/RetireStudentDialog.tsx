@@ -5,14 +5,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { AlertCircle } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { retireEtudiantSchema, type Etudiant } from "@shared/schema";
+import { retireInscritSchema, type Inscrit } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
 interface RetireStudentDialogProps {
-  student: Etudiant;
+  student: Inscrit;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -24,17 +24,17 @@ export function RetireStudentDialog({ student, open, onOpenChange }: RetireStude
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<z.infer<typeof retireEtudiantSchema>>({
-    resolver: zodResolver(retireEtudiantSchema),
+  } = useForm<z.infer<typeof retireInscritSchema>>({
+    resolver: zodResolver(retireInscritSchema),
   });
 
   const retireMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof retireEtudiantSchema>) => {
-      return await apiRequest("POST", `/api/students/${student.id}/retire`, data);
+    mutationFn: async (data: z.infer<typeof retireInscritSchema>) => {
+      return await apiRequest("POST", `/api/inscrits/${student.id}/retire`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/students/${student.id}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/inscrits"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/inscrits/${student.id}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/retraits"] });
       toast({
         title: "Étudiant retiré",
@@ -51,7 +51,7 @@ export function RetireStudentDialog({ student, open, onOpenChange }: RetireStude
     },
   });
 
-  const onSubmit = (data: z.infer<typeof retireEtudiantSchema>) => {
+  const onSubmit = (data: z.infer<typeof retireInscritSchema>) => {
     retireMutation.mutate(data);
   };
 
@@ -68,7 +68,7 @@ export function RetireStudentDialog({ student, open, onOpenChange }: RetireStude
         <div className="pt-4">
           <div className="bg-destructive/10 border border-destructive/20 rounded-md p-4 mb-6">
             <p className="text-sm text-foreground">
-              Vous êtes sur le point de retirer <strong>{student.nomFr} {student.prenomFr}</strong> (CNE: {student.cne}).
+              Vous êtes sur le point de retirer <strong>{student.nomFr} {student.prenomFr}</strong> (CNE: {student.code}).
             </p>
             <p className="text-sm text-muted-foreground mt-2">
               Cette action marquera l'étudiant comme retiré et il n'apparaîtra plus dans la liste des étudiants actifs.

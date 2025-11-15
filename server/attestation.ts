@@ -1,10 +1,10 @@
 import * as XLSX from "xlsx";
-import { type Etudiant } from "@shared/schema";
+import { type Inscrit } from "@shared/schema";
 
 /**
  * Generate an Excel attestation file for a student with predefined schema
  */
-export function generateAttestationExcel(student: Etudiant, type: "inscription" | "scolarité"): Buffer {
+export function generateAttestationExcel(student: Inscrit, type: "inscription" | "scolarité"): Buffer {
   // Create a new workbook
   const workbook = XLSX.utils.book_new();
   const worksheet = XLSX.utils.aoa_to_sheet([]);
@@ -29,7 +29,7 @@ export function generateAttestationExcel(student: Etudiant, type: "inscription" 
   data.push([""]);
 
   // Reference number
-  const refNumber = `${today.getFullYear()}/CDL/${student.cne}`;
+  const refNumber = `${today.getFullYear()}/CDL/${student.code}`;
   data.push([refNumber]);
   data.push([""]);
 
@@ -40,21 +40,20 @@ export function generateAttestationExcel(student: Etudiant, type: "inscription" 
   // Student information
   data.push(["Nom", ":", student.nomFr]);
   data.push(["Prénom", ":", student.prenomFr]);
-  data.push(["CNIE", ":", student.cne]);
+  data.push(["CIN", ":", student.cin || "N/A"]);
   data.push(["Date de naissance", ":", student.dateNaissance || "N/A"]);
   data.push(["Lieu Naissance", ":", student.lieuNaissance || "N/A"]);
-  data.push(["Code National de l'Étudiant", ":", student.cne]);
-  data.push(["Code d'Inscription", ":", `${today.getFullYear()}/CDL/${student.cne}`]);
+  data.push(["Code Étudiant", ":", student.code]);
+  data.push(["Code d'Inscription", ":", `${today.getFullYear()}/CDL/${student.code}`]);
   data.push([""]);
 
   // Enrollment information
-  const anneeLabel = student.annee || "1ère Année";
-  data.push([`Inscrit(e) en ${anneeLabel} à l'Ecole Supérieure de Technologie d'Agadir.`]);
+  const niveauLabel = student.niveau || "1ère Année";
+  data.push([`Inscrit(e) en ${niveauLabel} à l'Ecole Supérieure de Technologie d'Agadir.`]);
   data.push([""]);
 
   // Academic year
-  const currentYear = today.getFullYear();
-  const academicYear = `${currentYear}-${currentYear + 1}`;
+  const academicYear = student.anneeUniversitaire || `${today.getFullYear()}-${today.getFullYear() + 1}`;
   data.push([`Année universitaire : ${academicYear}`]);
   data.push([""]);
 
@@ -102,10 +101,10 @@ export function generateAttestationExcel(student: Etudiant, type: "inscription" 
  * Generate filename for attestation
  */
 export function generateAttestationFilename(
-  student: Etudiant,
+  student: Inscrit,
   type: "inscription" | "scolarité"
 ): string {
   const typeLabel = type === "inscription" ? "Inscription" : "Scolarité";
   const timestamp = new Date().toISOString().split("T")[0];
-  return `Attestation_${typeLabel}_${student.cne}_${student.nomFr}_${timestamp}.xlsx`;
+  return `Attestation_${typeLabel}_${student.code}_${student.nomFr}_${timestamp}.xlsx`;
 }

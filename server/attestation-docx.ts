@@ -1,11 +1,11 @@
-import { type Etudiant } from "@shared/schema";
+import { type Inscrit } from "@shared/schema";
 import JSZip from "jszip";
 
 /**
  * Generate a proper DOCX attestation file for a student
  * Creates a valid ZIP-based DOCX structure compatible with Word 2019
  */
-export async function generateAttestationDOCX(student: Etudiant, type: "inscription" | "scolarité"): Promise<Buffer> {
+export async function generateAttestationDOCX(student: Inscrit, type: "inscription" | "scolarité"): Promise<Buffer> {
   // Get current date in French format
   const today = new Date();
   const dateStr = today.toLocaleDateString("fr-FR", {
@@ -14,10 +14,10 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
     day: "numeric",
   });
 
-  const refNumber = `${today.getFullYear()}/CDL/${student.cne}`;
+  const refNumber = `${today.getFullYear()}/CDL/${student.code}`;
   const currentYear = today.getFullYear();
   const academicYear = `${currentYear}-${currentYear + 1}`;
-  const anneeLabel = student.annee || "1ère Année";
+  const anneeLabel = student.niveau || "1ère Année";
 
   // Create the document XML content with enhanced design
   const docContent = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -412,12 +412,61 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
         <w:t>Filière : </w:t>
       </w:r>
       <w:r>
+<<<<<<< HEAD
         <w:rPr>
           <w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>
           <w:b/>
           <w:sz w:val="20"/>
         </w:rPr>
         <w:t>${student.parcours || "Non spécifiée"}</w:t>
+=======
+        <w:t>Prénom                : ${student.prenomFr}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="240"/>
+      </w:pPr>
+      <w:r>
+        <w:t>CNIE                    : ${student.code}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="240"/>
+      </w:pPr>
+      <w:r>
+        <w:t>Date de naissance        : ${student.dateNaissance || "N/A"}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="240"/>
+      </w:pPr>
+      <w:r>
+        <w:t>Lieu Naissance            : ${student.lieuNaissance || "N/A"}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="240"/>
+      </w:pPr>
+      <w:r>
+        <w:t>Code National de l'Étudiant : ${student.code}</w:t>
+      </w:r>
+    </w:p>
+
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="240"/>
+      </w:pPr>
+      <w:r>
+        <w:t>Code d'Inscription        :${refNumber}</w:t>
+>>>>>>> 5da44c5 (Update student management to use "Inscrit" entity and related fields)
       </w:r>
     </w:p>
 
@@ -684,10 +733,10 @@ export async function generateAttestationDOCX(student: Etudiant, type: "inscript
  * Generate filename for DOCX attestation
  */
 export function generateAttestationDOCXFilename(
-  student: Etudiant,
+  student: Inscrit,
   type: "inscription" | "scolarité"
 ): string {
   const typeLabel = type === "inscription" ? "Inscription" : "Scolarité";
   const timestamp = new Date().toISOString().split("T")[0];
-  return `Attestation_${typeLabel}_${student.cne}_${student.nomFr}_${timestamp}.docx`;
+  return `Attestation_${typeLabel}_${student.code}_${student.nomFr}_${timestamp}.docx`;
 }

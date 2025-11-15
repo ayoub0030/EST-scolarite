@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import type { Etudiant } from "@shared/schema";
+import type { Inscrit } from "@shared/schema";
 
 export default function Attestations() {
   const [parcours, setParcours] = useState<string>("");
@@ -26,15 +26,15 @@ export default function Attestations() {
   if (search) queryParams.append("search", search);
   const queryString = queryParams.toString();
 
-  const { data: students = [], isLoading } = useQuery<Etudiant[]>({
-    queryKey: ["/api/students", queryString],
+  const { data: students = [], isLoading } = useQuery<Inscrit[]>({
+    queryKey: ["/api/inscrits", queryString],
   });
 
   // Use students directly (filtering is done on backend)
   const filteredStudents = students;
 
   const uniqueParcours = [...new Set(students.map(s => s.parcours))].sort();
-  const uniqueAnnees = [...new Set(students.map(s => s.annee))].sort();
+  const uniqueAnnees = [...new Set(students.map(s => s.niveau))].sort();
 
   const toggleStudent = (id: number) => {
     const newSelected = new Set(selectedIds);
@@ -307,7 +307,7 @@ export default function Attestations() {
                         />
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="font-mono text-sm text-foreground">{student.cne}</span>
+                        <span className="font-mono text-sm text-foreground">{student.code}</span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="text-sm font-medium text-foreground">
@@ -318,7 +318,7 @@ export default function Attestations() {
                         {student.parcours}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                        {student.annee}
+                        {student.niveau}
                       </td>
                     </tr>
                   ))

@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Download, Search, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import type { Etudiant } from "@shared/schema";
+import type { Inscrit } from "@shared/schema";
 
 // Column definitions grouped by category
 const columnGroups = {
@@ -60,12 +60,12 @@ export default function Export() {
   if (search) queryParams.append("search", search);
   const queryString = queryParams.toString();
 
-  const { data: students = [] } = useQuery<Etudiant[]>({
-    queryKey: ["/api/students", queryString],
+  const { data: students = [] } = useQuery<Inscrit[]>({
+    queryKey: ["/api/inscrits", queryString],
   });
 
   const uniqueParcours = [...new Set(students.map(s => s.parcours))].sort();
-  const uniqueAnnees = [...new Set(students.map(s => s.annee))].sort();
+  const uniqueAnnees = [...new Set(students.map(s => s.niveau))].sort();
 
   const toggleColumn = (columnId: string) => {
     const newSelected = new Set(selectedColumns);

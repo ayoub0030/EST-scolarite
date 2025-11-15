@@ -5,13 +5,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { updateEtudiantSchema, type UpdateEtudiant, type Etudiant } from "@shared/schema";
+import { updateInscritSchema, type UpdateInscrit, type Inscrit } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
 
 interface EditStudentDialogProps {
-  student: Etudiant;
+  student: Inscrit;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -25,10 +25,10 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
     formState: { errors, isSubmitting },
     setValue,
     watch,
-  } = useForm<UpdateEtudiant>({
-    resolver: zodResolver(updateEtudiantSchema),
+  } = useForm<UpdateInscrit>({
+    resolver: zodResolver(updateInscritSchema),
     defaultValues: {
-      cne: student.cne,
+      code: student.code,
       nomFr: student.nomFr,
       prenomFr: student.prenomFr,
       nomAr: student.nomAr || "",
@@ -37,22 +37,33 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
       genre: student.genre || "",
       dateNaissance: student.dateNaissance || "",
       lieuNaissance: student.lieuNaissance || "",
-      anneeInscription: student.anneeInscription,
+      anneeInscription: student.anneeInscription || undefined,
       parcours: student.parcours,
-      annee: student.annee,
-      iteration: student.iteration || "",
+      niveau: student.niveau || "",
+      annee: student.annee || undefined,
       telephone: student.telephone || "",
       email: student.email || "",
+      serieBac: student.serieBac || "",
+      typeBac: student.typeBac || "",
+      region: student.region || "",
+      province: student.province || "",
+      commune: student.commune || "",
+      score: student.score || "",
+      moyenneNationale: student.moyenneNationale || "",
+      moyenneRegionale: student.moyenneRegionale || "",
+      parcoursAbr: student.parcoursAbr || "",
+      anneeUniversitaire: student.anneeUniversitaire || "",
+      statut: student.statut || "",
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: async (data: UpdateEtudiant) => {
-      return await apiRequest("PUT", `/api/students/${student.id}`, data);
+    mutationFn: async (data: UpdateInscrit) => {
+      return await apiRequest("PUT", `/api/inscrits/${student.id}`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/students/${student.id}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/inscrits"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/inscrits/${student.id}`] });
       toast({
         title: "Étudiant modifié",
         description: "Les informations ont été mises à jour avec succès",
@@ -68,7 +79,7 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
     },
   });
 
-  const onSubmit = (data: UpdateEtudiant) => {
+  const onSubmit = (data: UpdateInscrit) => {
     updateMutation.mutate(data);
   };
 
@@ -184,12 +195,12 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                 <Label htmlFor="cne">CNE *</Label>
                 <Input
                   id="cne"
-                  {...register("cne")}
+                  {...register("code")}
                   className="font-mono"
                   data-testid="input-cne"
                 />
-                {errors.cne && (
-                  <p className="text-sm text-destructive mt-1">{errors.cne.message}</p>
+                {errors.code && (
+                  <p className="text-sm text-destructive mt-1">{errors.code.message}</p>
                 )}
               </div>
 
@@ -226,8 +237,8 @@ export function EditStudentDialog({ student, open, onOpenChange }: EditStudentDi
                   placeholder="1ère année"
                   data-testid="input-annee"
                 />
-                {errors.annee && (
-                  <p className="text-sm text-destructive mt-1">{errors.annee.message}</p>
+                {errors.niveau && (
+                  <p className="text-sm text-destructive mt-1">{errors.niveau.message}</p>
                 )}
               </div>
 
